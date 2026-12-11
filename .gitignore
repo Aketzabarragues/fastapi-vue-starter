@@ -29,6 +29,14 @@ backend/static/
 *.db
 *.sqlite3
 *.sqlite
+*.db-wal
+*.db-shm
+
+# Ejecutable portable (PyInstaller)
+backend/dist/
+backend/build/
+*.spec
+.secret_key
 
 # Sistema operativo y editores
 .DS_Store

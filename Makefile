@@ -4,7 +4,7 @@ FRONTEND := frontend
 UV := uv --directory $(BACKEND)
 
 .DEFAULT_GOAL := help
-.PHONY: help install install-backend install-frontend dev dev-backend dev-frontend build test lint migrate format clean
+.PHONY: help install install-backend install-frontend dev dev-backend dev-frontend build bundle exe test lint migrate format clean
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -32,6 +32,11 @@ dev-frontend: ## Levanta solo el frontend
 
 build: ## Compila la SPA hacia backend/static
 	cd $(FRONTEND) && npm run build
+
+bundle: ## Genera el ejecutable portable en backend/dist (requiere Node/npm)
+	cd $(BACKEND) && uv run python build_exe.py
+
+exe: bundle ## Alias de bundle
 
 test: ## Ejecuta los tests del backend
 	$(UV) run pytest

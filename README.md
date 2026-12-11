@@ -34,6 +34,26 @@ FastAPI sirve la SPA desde `/` con fallback a `index.html` para las rutas del ro
 estáticos de `/assets`. La resolución de rutas soporta `sys._MEIPASS` para empaquetado con
 PyInstaller.
 
+## Ejecutable portable
+
+```bash
+make bundle    # compila la SPA si falta y genera el exe con PyInstaller
+```
+
+El resultado queda en `backend/dist/fastapi-vue-starter` (`fastapi-vue-starter.exe` en Windows):
+un único fichero autocontenido, sin necesidad de Python ni Node en la máquina destino.
+
+Al ejecutarse:
+
+- Busca el primer puerto libre desde el 8000 y abre el navegador en `http://127.0.0.1:<puerto>`.
+- Crea junto al ejecutable `app.db` (base de datos SQLite) y `.secret_key` (clave JWT aleatoria
+  generada una sola vez, permisos 0600 en POSIX). Borrar ambos resetea la aplicación.
+- Flags: `--no-browser` (no abrir el navegador) y `--port N` (forzar puerto).
+
+Notas: el build requiere Node/npm (la SPA se compila hacia `backend/static/` antes de
+empaquetar; si falta `index.html`, `build_exe.py` lanza `npm run build` en `frontend/`).
+PyInstaller se instala con el extra `dev` (`uv sync --extra dev`).
+
 ## Estructura
 
 ```
