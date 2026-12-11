@@ -1,12 +1,11 @@
-"""Utilidades de seguridad: hashing, JWT, cookies, rate limit y tokens de un solo uso."""
+"""Utilidades de seguridad: hashing, JWT, cookies y rate limit."""
 
 from __future__ import annotations
 
-import secrets
 import time
 from collections import defaultdict, deque
 from datetime import UTC, datetime, timedelta
-from typing import Any, Literal
+from typing import Any
 
 import jwt
 from fastapi import Response
@@ -145,36 +144,3 @@ def register_failed_attempt(key: str) -> None:
 def reset_rate_limit(key: str) -> None:
     """Limpia el contador de intentos de `key`."""
     _attempts.pop(key, None)
-
-
-# --------------------------------------------------------------------------- #
-# Tokens de un solo uso (reset de contraseña)
-# --------------------------------------------------------------------------- #
-_reset_tokens: dict[str, dict[str, Any]] = {}
-
-
-def create_reset_token(user_id: int) -> str:
-    """Genera un token opaco de un solo uso para el reseteo de contraseña."""
-    token = secrets.token_urlsafe(32)
-    _reset_tokens[token] = {"user_id": user_id, "created_at": time.time(), "used": False}
-    return token
-
-
-def consume_reset_token(token: str) -> int | None:
-    """Consume un token de reseteo y devuelve el `user_id` asociado, o `None`."""
-    entry = _reset_tokens.get(token)
-    if entry is None or entry["used"]:
-        return None
-    entry["used"] = True
-    return int(entry["user_id"])
-
-
-def purge_expired_reset_tokens(ttl_seconds: int = 3600) -> None:
-    """Elimina tokens de reseteo caducados."""
-    now = time.time()
-    expired = [t for t, e in _reset_tokens.items() if now - e["created_at"] > ttl_seconds]
-    for token in expired:
-        _reset_tokens.pop(token, None)
-
-
-AuthMode = Literal["jwt_cookie", "local_desktop"]

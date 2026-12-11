@@ -8,14 +8,13 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from app.api.deps import CurrentUser, DbSession
 from app.api.v1.endpoints._services import register_audit, send_email
 from app.core.config import settings
+from app.core.reset_tokens import consume_reset_token, create_reset_token
 from app.core.security import (
     ACCESS_TOKEN_EXPIRES_SECONDS,
     check_rate_limit,
     clear_auth_cookies,
-    consume_reset_token,
     create_access_token,
     create_refresh_token,
-    create_reset_token,
     decode_token,
     hash_password,
     register_failed_attempt,
@@ -173,8 +172,14 @@ async def forgot_password(
         return MessageResponse(
             message="Si el correo está registrado, recibirás las instrucciones"
         )
+    if not settings.ENABLE_EMAIL_FLOWS or not settings.SMTP_HOST:
+        # Sin SMTP el token no se puede entregar: no se genera ninguno.
+        logger.info("Flujo de email desactivado; no se genera token de reseteo")
+        return MessageResponse(
+            message="Si el correo está registrado, recibirás las instrucciones"
+        )
 
-    token = create_reset_token(user.id)
+    token = create_reset_token(db, user.id)
     register_audit(
         db,
         user=user,
@@ -185,15 +190,11 @@ async def forgot_password(
     )
     db.commit()
 
-    if settings.ENABLE_EMAIL_FLOWS:
-        await send_email(
-            user.email,
-            "Restablecer contraseña",
-            f"Usa este enlace para restablecer tu contraseña: /reset-password?token={token}",
-        )
-    else:
-        # Sin SMTP no se puede entregar el token: un admin lo genera desde la UI.
-        logger.info("Flujo de email desactivado; el token de reseteo se genera por un admin")
+    await send_email(
+        user.email,
+        "Restablecer contraseña",
+        f"Usa este enlace para restablecer tu contraseña: /reset-password?token={token}",
+    )
 
     return MessageResponse(message="Si el correo está registrado, recibirás las instrucciones")
 
@@ -203,7 +204,7 @@ def reset_password(
     request: Request, db: DbSession, payload: ResetPasswordRequest
 ) -> MessageResponse:
     """Completa el reseteo de contraseña con un token de un solo uso."""
-    user_id = consume_reset_token(payload.token)
+    user_id = consume_reset_token(db, payload.token)
     if user_id is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Token de reseteo inválido"
