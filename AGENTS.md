@@ -1,0 +1,102 @@
+# AGENTS.md
+
+Guía de trabajo para agentes de IA y personas desarrolladoras en este repositorio.
+
+## Comandos
+
+Todo se orquesta desde el `Makefile` en la raíz.
+
+| Comando | Qué hace |
+|---|---|
+| `make install` | Instala dependencias Python (`uv sync --extra dev`) y Node (`npm install`) |
+| `make dev` | Levanta backend (`:8000`) y frontend (`:5173`) a la vez |
+| `make dev-backend` | Solo Uvicorn con recarga |
+| `make dev-frontend` | Solo Vite |
+| `make build` | Compila la SPA hacia `backend/static/` |
+| `make test` | `uv run pytest` en `backend/` |
+| `make lint` | `ruff check .` + `npm run type-check` |
+| `make migrate` | `alembic upgrade head` |
+
+Equivalentes directos:
+
+```bash
+cd backend && uv run pytest
+cd backend && uv run ruff check .
+cd frontend && npm run type-check
+cd frontend && npm run build
+```
+
+## Arquitectura
+
+```
+backend/
+  app/
+    main.py          FastAPI, lifespan, cabeceras de seguridad, CORS, estáticos SPA
+    core/
+      config.py      Settings (pydantic-settings) leídos de .env
+      security.py    Argon2id, JWT, cookies HttpOnly, rate limit, tokens de un solo uso
+    db/
+      base.py        Base declarativa + mixin de timestamps
+      session.py     Engine/Session según DATABASE_URL, PRAGMA SQLite, create_all
+    models/          User, AuditLog
+    schemas/         Pydantic v2: auth, user, audit_log, pagination, password_reset
+    api/
+      deps.py        get_db, get_current_user, require_roles
+      v1/endpoints/  health, auth, users, audit
+  alembic/           Migraciones (0001_initial crea users y audit_logs)
+  tests/             Pytest + httpx AsyncClient sobre SQLite en memoria
+
+frontend/
+  src/
+    lib/             api.ts (cliente fetch con refresh automático), types.ts, utils.ts
+    stores/          auth.ts (usuario/permisos), ui.ts (tema, sidebar)
+    router/          index.ts (guardas requiresAuth y roles)
+    layouts/         AppShell.vue (sidebar, breadcrumbs, tema, menú de usuario)
+    views/           Login, ForgotPassword, ResetPassword, Dashboard, UsersAdmin, Audit, Profile, NotFound
+    components/ui/   Primitivas shadcn-vue
+```
+
+### Flujo de datos
+
+1. En desarrollo, Vite hace proxy de `/api` y `/ws` a `http://127.0.0.1:8000`.
+2. En producción, `npm run build` escribe la SPA en `backend/static/`; FastAPI la sirve
+   desde `/` con fallback a `index.html` para las rutas del router.
+3. La ruta de estáticos resuelve `sys._MEIPASS` para empaquetado futuro con PyInstaller.
+
+## Reglas de estilo
+
+- **Idioma**: documentación, comentarios y textos de interfaz en español. Los identificadores
+  no llevan acentos ni anglicismos (`sincronizar`, `exportar_bloques`, `rutas`).
+- **Python 3.12+**: type hints en todas las firmas, `ruff` limpio, línea de 100 caracteres.
+- **Nombres**: `<prefijo>_<verbo>_<concepto>`, prefijo de dominio primero (`disp_`, `proc_`, `ent_`).
+- **Sin shims**: nada de re-exportaciones ni aliases de compatibilidad. Si algo cambia de nombre,
+  cambia de nombre.
+- **Errores**: excepciones, nunca valores centinela que el llamador deba recordar comprobar.
+- **TypeScript estricto**: sin `any` implícito, sin `@ts-ignore`. `npm run type-check` debe pasar.
+- **Vue**: siempre `<script setup lang="ts">` y Composition API.
+
+## Reglas de base de datos
+
+- Migraciones Alembic obligatorias para cualquier cambio de esquema. El lifespan crea las tablas
+  solo para arrancar sin Alembic; la migración sigue siendo la fuente de verdad.
+- SQLite: `PRAGMA journal_mode=WAL` y `foreign_keys=ON` activos en cada conexión.
+- PostgreSQL y SQL Server se activan con los extras `postgres` y `mssql` de `pyproject.toml`.
+
+## Autenticación
+
+- Access token: 15 min. Refresh token: 7 días. Ambos en cookies `HttpOnly; SameSite=Lax`.
+- `AUTH_MODE=jwt_cookie` para web; `AUTH_MODE=local_desktop` para aplicaciones de escritorio
+  sin credenciales (resuelve el primer usuario de la base de datos).
+- Roles: `admin`, `editor`, `viewer`. El backend es la autoridad; la interfaz solo oculta
+  acciones no autorizadas.
+- El cliente HTTP renueva el access token automáticamente ante un `401` y reintenta la petición
+  una sola vez.
+
+## Antes de dar por terminada una tarea
+
+```bash
+cd backend && uv run ruff check . && uv run pytest
+cd frontend && npm run type-check && npm run build
+```
+
+Los tres tienen que pasar. Sin excepciones: tests que no puedan fallar no prueban nada.

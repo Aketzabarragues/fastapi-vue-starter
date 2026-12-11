@@ -1,1 +1,107 @@
 # fastapi-vue-starter
+
+Plantilla full-stack lista para producción: FastAPI + Vue 3 + TypeScript, con autenticación por
+cookies, RBAC, auditoría, panel de administración y pruebas automatizadas.
+
+## Stack
+
+**Backend** — Python 3.12+, FastAPI, Pydantic v2 (`pydantic-settings`), SQLAlchemy 2.0, Alembic,
+`pwdlib[argon2]`, PyJWT, `aiosmtplib`, gestionado con `uv`.
+
+**Frontend** — Vue 3 (`<script setup lang="ts">`), TypeScript estricto, Vite, Tailwind CSS v4,
+shadcn-vue, Pinia, Vue Router, `lucide-vue-next`, `@tanstack/vue-table`, `vee-validate` + `zod`.
+
+## Arranque rápido
+
+```bash
+cp .env.example .env          # ajusta SECRET_KEY y las credenciales iniciales
+make install                  # dependencias Python y Node
+make migrate                  # crea las tablas (users, audit_logs)
+make dev                      # backend :8000 y frontend :5173
+```
+
+Abre `http://127.0.0.1:5173` e inicia sesión con `FIRST_SUPERUSER_EMAIL` /
+`FIRST_SUPERUSER_PASSWORD` (por defecto `admin@example.com` / `admin1234`).
+
+## Producción
+
+```bash
+make build                    # compila la SPA hacia backend/static/
+cd backend && uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+FastAPI sirve la SPA desde `/` con fallback a `index.html` para las rutas del router, y los
+estáticos de `/assets`. La resolución de rutas soporta `sys._MEIPASS` para empaquetado con
+PyInstaller.
+
+## Estructura
+
+```
+backend/
+  app/main.py            FastAPI, lifespan, cabeceras de seguridad, CORS, estáticos SPA
+  app/core/              config.py (Settings) y security.py (Argon2id, JWT, cookies, rate limit)
+  app/db/                base.py (Base declarativa) y session.py (engine/Session)
+  app/models/            user.py, audit_log.py
+  app/schemas/           auth, user, audit_log, pagination, password_reset
+  app/api/deps.py        get_db, get_current_user, require_roles
+  app/api/v1/endpoints/  health, auth, users, audit
+  alembic/versions/      0001_initial.py
+  tests/                 pytest + httpx AsyncClient sobre SQLite en memoria
+frontend/
+  src/lib/api.ts         Cliente fetch con credentials y refresh automático ante 401
+  src/stores/            auth.ts (usuario/permisos), ui.ts (tema, sidebar)
+  src/router/index.ts    Guardas requiresAuth y roles
+  src/layouts/           AppShell.vue
+  src/views/             Login, ForgotPassword, ResetPassword, Dashboard, UsersAdmin, Audit, Profile
+  src/components/ui/     Primitivas shadcn-vue
+```
+
+## API
+
+| Método | Ruta | Acceso |
+|---|---|---|
+| `GET` | `/api/v1/health` | público |
+| `POST` | `/api/v1/auth/login` | público |
+| `POST` | `/api/v1/auth/refresh` | cookie de refresh |
+| `POST` | `/api/v1/auth/logout` | público |
+| `GET` | `/api/v1/auth/me` | autenticado |
+| `POST` | `/api/v1/auth/forgot-password` | público |
+| `POST` | `/api/v1/auth/reset-password` | token de un solo uso |
+| `POST` | `/api/v1/auth/change-password` | autenticado |
+| `GET` | `/api/v1/users` | admin |
+| `POST` | `/api/v1/users` | admin |
+| `GET` | `/api/v1/users/{id}` | admin |
+| `PATCH` | `/api/v1/users/{id}` | admin |
+| `DELETE` | `/api/v1/users/{id}` | admin |
+| `POST` | `/api/v1/users/{id}/reset-password` | admin |
+| `GET` | `/api/v1/audit` | admin |
+
+Documentación interactiva: `http://127.0.0.1:8000/api/docs`.
+
+## Configuración
+
+Todas las variables están en `.env.example`. Las relevantes:
+
+| Variable | Por defecto | Descripción |
+|---|---|---|
+| `ENVIRONMENT` | `development` | `development`, `staging`, `production` o `test` |
+| `SECRET_KEY` | — | Clave de firma JWT (mínimo 16 caracteres) |
+| `DATABASE_URL` | `sqlite:///./app.db` | SQLite, PostgreSQL o SQL Server |
+| `AUTH_MODE` | `jwt_cookie` | `jwt_cookie` o `local_desktop` |
+| `ENABLE_EMAIL_FLOWS` | `false` | Activa el envío de correo SMTP |
+| `FIRST_SUPERUSER_EMAIL` | `admin@example.com` | Administrador inicial |
+| `FIRST_SUPERUSER_PASSWORD` | `admin1234` | Contraseña del administrador inicial |
+
+Bases de datos alternativas:
+
+```bash
+cd backend && uv sync --extra postgres   # psycopg[binary]
+cd backend && uv sync --extra mssql      # pyodbc
+```
+
+## Verificación
+
+```bash
+cd backend && uv run ruff check . && uv run pytest
+cd frontend && npm run type-check && npm run build
+```
