@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
@@ -119,9 +119,24 @@ async def validation_exception_handler(
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
 
 
-def _mount_spa() -> None:
+def _resolve_static_file(static_dir: Path, full_path: str) -> Path | None:
+    """Resuelve `full_path` dentro de `static_dir` sin permitir salir del directorio.
+
+    Devuelve la ruta solo si el fichero existe y está dentro de `static_dir`.
+    """
+    base = static_dir.resolve()
+    try:
+        candidate = (static_dir / full_path).resolve()
+        if not candidate.is_relative_to(base) or not candidate.is_file():
+            return None
+    except (OSError, ValueError):
+        # ValueError: bytes nulos en la ruta; OSError: errores de E/S al resolver.
+        return None
+    return candidate
+
+
+def _mount_spa(app: FastAPI, static_dir: Path) -> None:
     """Monta los estáticos de la SPA y activa el fallback a `index.html`."""
-    static_dir = _static_dir()
     if not static_dir.exists():
         logger.warning("No se encontró el directorio de estáticos en %s", static_dir)
         return
@@ -144,10 +159,12 @@ def _mount_spa() -> None:
     @app.head("/{full_path:path}", include_in_schema=False)
     async def spa_fallback(full_path: str) -> FileResponse:
         """Sirve un asset estático o cae en `index.html` para las rutas del router."""
-        candidate = static_dir / full_path
-        if full_path and candidate.is_file():
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="No encontrado")
+        candidate = _resolve_static_file(static_dir, full_path)
+        if candidate is not None:
             return FileResponse(candidate)
         return FileResponse(index_file)
 
 
-_mount_spa()
+_mount_spa(app, _static_dir())
