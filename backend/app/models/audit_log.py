@@ -3,7 +3,7 @@
 from datetime import datetime
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, utcnow
 
@@ -23,4 +23,4 @@ class AuditLog(Base, TimestampMixin):
         DateTime(timezone=True), default=utcnow, nullable=False, index=True
     )
 
-    user = relationship("User", back_populates="audit_logs", lazy="selectin")
+
