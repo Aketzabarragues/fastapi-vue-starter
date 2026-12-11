@@ -36,6 +36,12 @@ backend/static/
 backend/dist/
 backend/build/
 *.spec
+
+# Ejecutables y artefactos de Windows
+*.exe
+*.dll
+build/
+dist/
 .secret_key
 
 # Sistema operativo y editores

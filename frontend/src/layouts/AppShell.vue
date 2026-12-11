@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import {
   ChevronLeft,
   LayoutDashboard,
@@ -28,6 +28,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 
 const route = useRoute()
+const router = useRouter()
 const auth = useAuthStore()
 const ui = useUiStore()
 
@@ -65,6 +66,7 @@ const initials = computed(() =>
 
 async function onLogout(): Promise<void> {
   await auth.logout()
+  await router.push({ name: 'login' })
 }
 </script>
 

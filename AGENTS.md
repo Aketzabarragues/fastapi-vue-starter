@@ -26,6 +26,22 @@ cd frontend && npm run type-check
 cd frontend && npm run build
 ```
 
+## Scripts de Windows
+
+Equivalente en doble clic para Windows (raíz del proyecto):
+
+- `setup_win.bat` — copia `.env.example` → `.env` si falta, crea `backend\.venv`, instala
+  dependencias (`uv sync --extra dev` si hay `uv` en el PATH; fallback a `pip`) y aplica
+  `alembic upgrade head` **desde `backend/`** (tolera tablas ya creadas por `create_all()`).
+- `run_win.bat` — llama a `setup_win.bat` automáticamente si faltan `.venv` o `.env`,
+  hace `npm install`/`npm run build` en `frontend/` (el build escribe en `backend/static/`)
+  y arranca Uvicorn en `http://127.0.0.1:8000` en una ventana aparte.
+- `build_exe_win.bat` — setup + build del frontend + `python build_exe.py` desde `backend/`
+  (PyInstaller del extra `dev`); limpia `backend/dist` y `backend/build` antes de compilar.
+
+Los tres son idempotentes y se pueden relanzar sin romper nada. No sustituyen a los comandos
+de `make` para desarrollo en Linux/macOS.
+
 ## Arquitectura
 
 ```
@@ -74,6 +90,10 @@ frontend/
 - **Errores**: excepciones, nunca valores centinela que el llamador deba recordar comprobar.
 - **TypeScript estricto**: sin `any` implícito, sin `@ts-ignore`. `npm run type-check` debe pasar.
 - **Vue**: siempre `<script setup lang="ts">` y Composition API.
+- **TanStack Table v9**: cada capacidad es una feature separada que debe listarse en
+  `useTable({ features })` (por ejemplo `columnFilteringFeature`, `columnVisibilityFeature`,
+  `rowPaginationFeature`). Omitir `columnVisibilityFeature` hace que `row.getVisibleCells()`
+  lance TypeError y la tabla no renderice ninguna fila.
 
 ## Reglas de base de datos
 

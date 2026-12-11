@@ -114,6 +114,7 @@ onMounted(fetchAudit)
               <SelectItem value="login">login</SelectItem>
               <SelectItem value="logout">logout</SelectItem>
               <SelectItem value="login_failed">login_failed</SelectItem>
+              <SelectItem value="forgot_password">forgot_password</SelectItem>
               <SelectItem value="create">create</SelectItem>
               <SelectItem value="update">update</SelectItem>
               <SelectItem value="delete">delete</SelectItem>

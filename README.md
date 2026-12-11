@@ -54,6 +54,26 @@ Notas: el build requiere Node/npm (la SPA se compila hacia `backend/static/` ant
 empaquetar; si falta `index.html`, `build_exe.py` lanza `npm run build` en `frontend/`).
 PyInstaller se instala con el extra `dev` (`uv sync --extra dev`).
 
+## Scripts de Windows
+
+Tres `.bat` en la raíz, autocontenidos: basta con hacer doble clic, no hay comandos manuales.
+
+```bat
+setup_win.bat
+run_win.bat
+build_exe_win.bat
+```
+
+| Script | Qué hace |
+|---|---|
+| `setup_win.bat` | Copia `.env.example` → `.env` si falta, crea `backend\.venv`, instala dependencias (`uv sync --extra dev` si hay `uv` en el PATH; si no, `pip` con el venv) y aplica `alembic upgrade head` desde `backend/`. Si la BD ya tiene tablas, avisa y continúa. |
+| `run_win.bat` | Ejecuta `setup_win.bat` automáticamente si faltan `.env` o `.venv`, instala dependencias de Node si faltan, compila el frontend hacia `backend/static/` y arranca Uvicorn en `http://127.0.0.1:8000` en una ventana aparte; abre el navegador. |
+| `build_exe_win.bat` | Ejecuta el setup, compila el frontend, limpia `backend\dist` y `backend\build`, y genera el ejecutable con PyInstaller: `backend\dist\fastapi-vue-starter.exe`. |
+
+Requisitos previos: Windows 10/11, Python 3.12+ en el PATH (si no usas `uv`) y Node.js
+20.19+ o 22.12+ (lo exige Vite 8). `uv` en el PATH es opcional: sin él se usa `pip` y el
+venv. Los tres scripts son idempotentes: puedes relanzarlos sin romper nada.
+
 ## Estructura
 
 ```

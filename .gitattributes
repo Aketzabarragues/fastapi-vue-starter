@@ -1,0 +1,5 @@
+# Los scripts .bat de Windows requieren finales de linea CRLF en el repositorio.
+*.bat text eol=crlf
+
+# El resto de ficheros de texto se normaliza a LF en el repositorio.
+* text=auto eol=lf

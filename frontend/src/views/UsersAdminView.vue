@@ -5,6 +5,7 @@ import {
   useTable,
   createCoreRowModel,
   columnFilteringFeature,
+  columnVisibilityFeature,
   rowPaginationFeature,
 } from '@tanstack/vue-table'
 import type { ColumnDef } from '@tanstack/vue-table'
@@ -166,6 +167,7 @@ const columns: ColumnDef<TableFeatures, User, unknown>[] = [
 const table = useTable({
   features: {
     columnFilteringFeature,
+    columnVisibilityFeature,
     rowPaginationFeature,
     coreRowModel: createCoreRowModel(),
   },
