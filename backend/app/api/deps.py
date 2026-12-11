@@ -17,6 +17,10 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/v1/auth/login", auto_error=Fa
 
 DbSession = Annotated[Session, Depends(get_db)]
 
+# `::ffff:127.0.0.1` es la forma IPv4-mapped del loopback que algunos servidores
+# ASGI reportan; es la misma máquina, se acepta.
+LOCAL_DESKTOP_ALLOWED_HOSTS = frozenset({"127.0.0.1", "::1", "::ffff:127.0.0.1"})
+
 
 def _unauthorized(detail: str = "No autenticado") -> HTTPException:
     return HTTPException(
@@ -40,6 +44,12 @@ def get_current_user(
     raw_token = token or request.cookies.get(ACCESS_TOKEN_COOKIE)
 
     if settings.AUTH_MODE == "local_desktop":
+        host = request.client.host if request.client else None
+        if host not in LOCAL_DESKTOP_ALLOWED_HOSTS:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Modo local solo accesible desde esta máquina",
+            )
         user = db.query(User).order_by(User.id).first()
         if user is None:
             raise _unauthorized("Sesión local sin usuario configurado")
