@@ -70,6 +70,8 @@ def get_current_user(
     user = db.get(User, int(user_id))
     if user is None or not user.is_active:
         raise _unauthorized("Usuario no encontrado o inactivo")
+    if payload.get("tv") != user.token_version:
+        raise _unauthorized("Sesión revocada")
     return user
 
 

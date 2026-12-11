@@ -3,14 +3,16 @@
 import logging
 
 import jwt
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response, status
+from fastapi import APIRouter, HTTPException, Request, Response, status
 
 from app.api.deps import CurrentUser, DbSession
 from app.api.v1.endpoints._services import register_audit, send_email
 from app.core.config import settings
 from app.core.reset_tokens import consume_reset_token, create_reset_token
 from app.core.security import (
+    ACCESS_TOKEN_COOKIE,
     ACCESS_TOKEN_EXPIRES_SECONDS,
+    REFRESH_TOKEN_COOKIE,
     check_rate_limit,
     clear_auth_cookies,
     create_access_token,
@@ -48,7 +50,6 @@ def login(
     response: Response,
     db: DbSession,
     payload: LoginRequest,
-    background_tasks: BackgroundTasks,
 ) -> TokenResponse:
     """Autentica al usuario y fija las cookies de sesión."""
     rate_key = f"{_client_ip(request)}:{payload.email}"
@@ -82,8 +83,8 @@ def login(
         )
 
     reset_rate_limit(rate_key)
-    access_token = create_access_token(user.id)
-    refresh_token = create_refresh_token(user.id)
+    access_token = create_access_token(user.id, user.token_version)
+    refresh_token = create_refresh_token(user.id, user.token_version)
     set_auth_cookies(response, access_token, refresh_token)
 
     register_audit(
@@ -96,7 +97,6 @@ def login(
     )
     db.commit()
 
-    background_tasks.add_task(send_email, user.email, "Nuevo inicio de sesión", "")
     return TokenResponse(
         access_token=access_token,
         refresh_token=refresh_token,
@@ -107,14 +107,25 @@ def login(
 @router.post("/refresh", response_model=TokenResponse)
 def refresh(request: Request, response: Response, db: DbSession) -> TokenResponse:
     """Renueva el access token a partir del refresh token en cookie."""
+    rate_key = f"refresh:{_client_ip(request)}"
+    allowed, retry_after = check_rate_limit(rate_key)
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Demasiados intentos. Reintenta en {retry_after} s.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
     raw_refresh = request.cookies.get("refresh_token")
     if not raw_refresh:
+        register_failed_attempt(rate_key)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token ausente"
         )
     try:
         payload = decode_token(raw_refresh, expected_type="refresh")
     except jwt.PyJWTError:
+        register_failed_attempt(rate_key)
         clear_auth_cookies(response)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token inválido"
@@ -122,13 +133,21 @@ def refresh(request: Request, response: Response, db: DbSession) -> TokenRespons
 
     user = db.get(User, int(payload["sub"]))
     if user is None or not user.is_active:
+        register_failed_attempt(rate_key)
         clear_auth_cookies(response)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario no válido"
         )
+    if payload.get("tv") != user.token_version:
+        register_failed_attempt(rate_key)
+        clear_auth_cookies(response)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Sesión revocada"
+        )
 
-    access_token = create_access_token(user.id)
-    refresh_token = create_refresh_token(user.id)
+    reset_rate_limit(rate_key)
+    access_token = create_access_token(user.id, user.token_version)
+    refresh_token = create_refresh_token(user.id, user.token_version)
     set_auth_cookies(response, access_token, refresh_token)
     return TokenResponse(
         access_token=access_token,
@@ -137,17 +156,48 @@ def refresh(request: Request, response: Response, db: DbSession) -> TokenRespons
     )
 
 
+def _usuario_desde_cookies(request: Request, db: DbSession) -> User | None:
+    """Identifica al usuario a partir de la cookie de acceso o, si no, de la de refresh."""
+    for nombre_cookie, tipo in (
+        (ACCESS_TOKEN_COOKIE, "access"),
+        (REFRESH_TOKEN_COOKIE, "refresh"),
+    ):
+        raw = request.cookies.get(nombre_cookie)
+        if not raw:
+            continue
+        try:
+            payload = decode_token(raw, expected_type=tipo)
+        except jwt.PyJWTError:
+            continue
+        usuario = db.get(User, int(payload["sub"]))
+        if usuario is not None:
+            return usuario
+    return None
+
+
 @router.post("/logout", response_model=MessageResponse)
 def logout(request: Request, response: Response, db: DbSession) -> MessageResponse:
-    """Cierra la sesión eliminando las cookies."""
-    register_audit(
-        db,
-        user=None,
-        action="logout",
-        entity="user",
-        detail=_client_ip(request),
-        ip_address=_client_ip(request),
-    )
+    """Cierra la sesión: revoca los tokens del usuario y limpia las cookies."""
+    usuario = _usuario_desde_cookies(request, db)
+    if usuario is not None:
+        usuario.token_version += 1
+        register_audit(
+            db,
+            user=usuario,
+            action="logout",
+            entity="user",
+            detail=usuario.email,
+            ip_address=_client_ip(request),
+        )
+    else:
+        register_audit(
+            db,
+            user=None,
+            action="logout",
+            entity="user",
+            detail=_client_ip(request),
+            ip_address=_client_ip(request),
+        )
     db.commit()
     clear_auth_cookies(response)
     return MessageResponse(message="Sesión cerrada")
@@ -215,6 +265,7 @@ def reset_password(
             status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado"
         )
     user.hashed_password = hash_password(payload.new_password)
+    user.token_version += 1
     register_audit(
         db,
         user=user,
@@ -229,14 +280,19 @@ def reset_password(
 
 @router.post("/change-password", response_model=MessageResponse)
 def change_password(
-    request: Request, db: DbSession, payload: ChangePasswordRequest, current_user: CurrentUser
+    request: Request,
+    response: Response,
+    db: DbSession,
+    payload: ChangePasswordRequest,
+    current_user: CurrentUser,
 ) -> MessageResponse:
-    """Cambia la contraseña del usuario autenticado."""
+    """Cambia la contraseña del usuario autenticado y reemite sus cookies."""
     if not verify_password(payload.current_password, current_user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Contraseña actual incorrecta"
         )
     current_user.hashed_password = hash_password(payload.new_password)
+    current_user.token_version += 1
     register_audit(
         db,
         user=current_user,
@@ -246,4 +302,9 @@ def change_password(
         ip_address=_client_ip(request),
     )
     db.commit()
+    set_auth_cookies(
+        response,
+        create_access_token(current_user.id, current_user.token_version),
+        create_refresh_token(current_user.id, current_user.token_version),
+    )
     return MessageResponse(message="Contraseña actualizada")

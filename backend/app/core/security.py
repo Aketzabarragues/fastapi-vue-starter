@@ -43,32 +43,37 @@ def verify_password(password: str, hashed_password: str) -> bool:
 # --------------------------------------------------------------------------- #
 # Tokens JWT
 # --------------------------------------------------------------------------- #
-def _create_token(subject: str, expires_delta: timedelta, token_type: str) -> str:
+def _create_token(
+    subject: str, expires_delta: timedelta, token_type: str, token_version: int
+) -> str:
     now = datetime.now(UTC)
     payload: dict[str, Any] = {
         "sub": str(subject),
         "type": token_type,
         "iat": now,
         "exp": now + expires_delta,
+        "tv": token_version,
     }
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=ALGORITHM)
 
 
-def create_access_token(subject: str | int) -> str:
+def create_access_token(subject: str | int, token_version: int = 0) -> str:
     """Access token de vida corta (15 min por defecto)."""
     return _create_token(
         str(subject),
         timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
         "access",
+        token_version,
     )
 
 
-def create_refresh_token(subject: str | int) -> str:
+def create_refresh_token(subject: str | int, token_version: int = 0) -> str:
     """Refresh token de vida larga (7 días por defecto)."""
     return _create_token(
         str(subject),
         timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
         "refresh",
+        token_version,
     )
 
 

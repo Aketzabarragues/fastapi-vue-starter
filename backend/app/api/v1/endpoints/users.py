@@ -130,6 +130,9 @@ def update_user(
         user.is_active = data["is_active"]
     if data.get("password"):
         user.hashed_password = hash_password(data["password"])
+    if data.get("password") or ("is_active" in data and data["is_active"] is False):
+        # Contraseña nueva o cuenta desactivada: revocar sesiones del usuario.
+        user.token_version += 1
 
     register_audit(
         db,
@@ -179,6 +182,7 @@ def admin_reset_password(
     """Reseteo administrativo de contraseña (alternativa cuando SMTP está desactivado)."""
     user = _get_user_or_404(db, user_id)
     user.hashed_password = hash_password(payload.new_password)
+    user.token_version += 1
     register_audit(
         db,
         user=current_admin,
