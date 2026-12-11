@@ -17,7 +17,6 @@ ALGORITHM = "HS256"
 
 ACCESS_TOKEN_COOKIE = "access_token"
 REFRESH_TOKEN_COOKIE = "refresh_token"
-RESET_TOKEN_COOKIE = "reset_token"
 
 password_hash = PasswordHash.recommended()
 
@@ -113,8 +112,8 @@ def set_auth_cookies(response: Response, access_token: str, refresh_token: str) 
 
 
 def clear_auth_cookies(response: Response) -> None:
-    """Elimina las cookies de sesión y de reseteo."""
-    for name in (ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, RESET_TOKEN_COOKIE):
+    """Elimina las cookies de sesión."""
+    for name in (ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE):
         response.delete_cookie(name, path="/")
 
 

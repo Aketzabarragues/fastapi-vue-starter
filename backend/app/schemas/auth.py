@@ -1,6 +1,6 @@
 """Esquemas de autenticación."""
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field
 
 
 class LoginRequest(BaseModel):
@@ -31,11 +31,3 @@ class ResetPasswordRequest(BaseModel):
 class ChangePasswordRequest(BaseModel):
     current_password: str = Field(min_length=1, max_length=256)
     new_password: str = Field(min_length=8, max_length=256)
-
-
-class TokenPayload(BaseModel):
-    sub: str
-    type: str
-    iat: int | None = None
-    exp: int | None = None
-    model_config = ConfigDict(from_attributes=True)

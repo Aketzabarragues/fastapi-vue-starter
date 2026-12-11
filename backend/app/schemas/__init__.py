@@ -10,7 +10,6 @@ from app.schemas.auth import (
     TokenResponse,
 )
 from app.schemas.pagination import Page, PageParams
-from app.schemas.password_reset import PasswordResetOut
 from app.schemas.user import AdminPasswordReset, UserCreate, UserOut, UserUpdate
 
 __all__ = [
@@ -23,7 +22,6 @@ __all__ = [
     "MessageResponse",
     "Page",
     "PageParams",
-    "PasswordResetOut",
     "ResetPasswordRequest",
     "TokenResponse",
     "UserCreate",

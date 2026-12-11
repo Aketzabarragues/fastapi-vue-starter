@@ -55,7 +55,7 @@ backend/
       base.py        Base declarativa + mixin de timestamps
       session.py     Engine/Session según DATABASE_URL, PRAGMA SQLite, create_all
     models/          User, AuditLog
-    schemas/         Pydantic v2: auth, user, audit_log, pagination, password_reset
+    schemas/         Pydantic v2: auth, user, audit_log, pagination
     api/
       deps.py        get_db, get_current_user, require_roles
       v1/endpoints/  health, auth, users, audit
@@ -101,16 +101,27 @@ frontend/
   solo para arrancar sin Alembic; la migración sigue siendo la fuente de verdad.
 - SQLite: `PRAGMA journal_mode=WAL` y `foreign_keys=ON` activos en cada conexión.
 - PostgreSQL y SQL Server se activan con los extras `postgres` y `mssql` de `pyproject.toml`.
+- Los tokens de restablecimiento se guardan **hasheados (SHA-256)** en `password_reset_tokens`;
+  el token en claro nunca se almacena. `users.token_version` controla la revocación de sesiones.
 
 ## Autenticación
 
 - Access token: 15 min. Refresh token: 7 días. Ambos en cookies `HttpOnly; SameSite=Lax`.
+- Tokens de restablecimiento: hasheados (SHA-256) en `password_reset_tokens`, caducan según
+  `RESET_TOKEN_EXPIRE_MINUTES` y son de un solo uso. Nunca se guarda el token en claro.
+- Revocación por `token_version`: la columna `users.token_version` se incrusta como claim `tv`
+  del JWT; cambiar contraseña, restablecerla, desactivar una cuenta o cerrar sesión invalida los
+  tokens emitidos antes.
 - `AUTH_MODE=jwt_cookie` para web; `AUTH_MODE=local_desktop` para aplicaciones de escritorio
-  sin credenciales (resuelve el primer usuario de la base de datos).
+  sin credenciales (resuelve el primer usuario de la base de datos). **Solo funciona desde
+  loopback** (127.0.0.1 / ::1); desde cualquier otra dirección responde 403, y no está
+  permitido en producción.
 - Roles: `admin`, `editor`, `viewer`. El backend es la autoridad; la interfaz solo oculta
   acciones no autorizadas.
 - El cliente HTTP renueva el access token automáticamente ante un `401` y reintenta la petición
   una sola vez.
+- El rate limit de login vive **en memoria, por proceso**: con varios workers o instancias cada
+  uno lleva su propio contador.
 
 ## Antes de dar por terminada una tarea
 

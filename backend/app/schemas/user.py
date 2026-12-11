@@ -38,10 +38,3 @@ class UserOut(BaseModel):
 
 class AdminPasswordReset(BaseModel):
     new_password: str = Field(min_length=8, max_length=256)
-
-
-class PasswordResetRequest(BaseModel):
-    """Reseteo de contraseña administrativo (SMTP desactivado)."""
-
-    user_id: int
-    new_password: str = Field(min_length=8, max_length=256)

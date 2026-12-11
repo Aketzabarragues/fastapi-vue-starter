@@ -79,13 +79,13 @@ venv. Los tres scripts son idempotentes: puedes relanzarlos sin romper nada.
 ```
 backend/
   app/main.py            FastAPI, lifespan, cabeceras de seguridad, CORS, estáticos SPA
-  app/core/              config.py (Settings) y security.py (Argon2id, JWT, cookies, rate limit)
+  app/core/              config.py (Settings), reset_tokens.py (tokens de restablecimiento) y security.py (Argon2id, JWT, cookies, rate limit)
   app/db/                base.py (Base declarativa) y session.py (engine/Session)
-  app/models/            user.py, audit_log.py
-  app/schemas/           auth, user, audit_log, pagination, password_reset
-  app/api/deps.py        get_db, get_current_user, require_roles
+  app/models/            user.py, audit_log.py, password_reset_token.py
+  app/schemas/           auth, user, audit_log, pagination
+  app/api/deps.py        get_current_user, require_roles, require_admin
   app/api/v1/endpoints/  health, auth, users, audit
-  alembic/versions/      0001_initial.py
+  alembic/versions/      0001_initial.py, 0002_password_reset_tokens.py, 0003_user_token_version.py
   tests/                 pytest + httpx AsyncClient sobre SQLite en memoria
 frontend/
   src/lib/api.ts         Cliente fetch con credentials y refresh automático ante 401
@@ -131,6 +131,23 @@ Todas las variables están en `.env.example`. Las relevantes:
 | `ENABLE_EMAIL_FLOWS` | `false` | Activa el envío de correo SMTP |
 | `FIRST_SUPERUSER_EMAIL` | `admin@example.com` | Administrador inicial |
 | `FIRST_SUPERUSER_PASSWORD` | `admin1234` | Contraseña del administrador inicial |
+| `RESET_TOKEN_EXPIRE_MINUTES` | `60` | Caducidad de los tokens de restablecimiento de contraseña |
+
+**Guardas de producción**: con `ENVIRONMENT=production` la aplicación **no arranca** (fallo de
+arranque, no un aviso) si `SECRET_KEY` o `FIRST_SUPERUSER_PASSWORD` siguen con su valor por
+defecto, o si `AUTH_MODE=local_desktop`.
+
+**Modo `local_desktop`**: solo es accesible desde loopback (`127.0.0.1` / `::1`); desde
+cualquier otra dirección el backend responde 403. No está permitido en producción.
+
+**Revocación por `token_version`**: cada usuario lleva una columna `token_version` que se
+incrusta como claim `tv` en los JWT. Cambiar o restablecer la contraseña, desactivar una cuenta
+o cerrar sesión incrementa ese contador, de modo que todos los tokens emitidos antes quedan
+invalidados.
+
+**Rate limit**: el contador de intentos de login vive en memoria y solo vale para un
+proceso/worker. Con varios workers (`--workers N`) o varias instancias, cada uno lleva su propio
+contador; para limitación global se necesitaría un almacén compartido (p. ej. Redis).
 
 Bases de datos alternativas:
 

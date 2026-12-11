@@ -1,6 +1,6 @@
 """Dependencias compartidas por los endpoints."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from typing import Annotated
 
 import jwt
@@ -9,7 +9,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.security import ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, decode_token
+from app.core.security import ACCESS_TOKEN_COOKIE, decode_token
 from app.db.session import get_db
 from app.models.user import User
 
@@ -103,13 +103,3 @@ def require_admin(current_user: CurrentUser) -> User:
 
 
 AdminUser = Annotated[User, Depends(require_admin)]
-
-
-def get_refresh_token(request: Request) -> str | None:
-    """Lee el refresh token de la cookie de la petición."""
-    return request.cookies.get(REFRESH_TOKEN_COOKIE)
-
-
-def require_roles_any(roles: Sequence[str]) -> Callable[[User], User]:
-    """Variante de `require_roles` que acepta una secuencia de roles."""
-    return require_roles(*roles)
