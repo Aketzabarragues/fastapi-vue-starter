@@ -5,6 +5,7 @@ import type { ModuloFrontend } from '@/modules/base'
 import { guardaAuth } from '@/modules/auth/guarda'
 import MenuUsuario from '@/modules/auth/MenuUsuario.vue'
 import { renovarSesion } from '@/modules/auth/renovacion'
+import { useSesion } from './sesion'
 
 export const modulo: ModuloFrontend = {
   nombre: 'auth',
@@ -39,6 +40,7 @@ export const modulo: ModuloFrontend = {
   menu: [{ titulo: 'Perfil', ruta: '/profile', icono: 'user-round' }],
   menuUsuario: MenuUsuario,
   guarda: guardaAuth,
+  sesion: useSesion,
   async iniciar(): Promise<void> {
     configurarRenovacion(renovarSesion)
   },

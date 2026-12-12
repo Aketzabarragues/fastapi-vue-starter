@@ -19,11 +19,6 @@ Las comprobaciones usan el intérprete y las herramientas del venv del repo
 automáticamente: si falta, avisa y termina con error. El repo solo se lee:
 todo lo que se modifica o genera ocurre en la copia temporal. Al terminar la
 copia se elimina; si algo falla se conserva e imprime su ruta para depurar.
-
-Al quitar el módulo `auth` del frontend, el registro define una reserva de
-`useSesion` con valores neutros: `DashboardView.vue` y `AppShell.vue` la
-consumen y sin ella la variante no compilaría. La copia es un artefacto
-desechable, por eso el stub es aceptable.
 """
 
 from __future__ import annotations
@@ -45,23 +40,6 @@ ALEMBIC = VENV / "bin" / "alembic"
 MANIFIESTO = REPO / "modulos.toml"
 REGISTRO_BACKEND = REPO / "backend" / "app" / "modules" / "__init__.py"
 REGISTRO_FRONTEND = REPO / "frontend" / "src" / "modules" / "index.ts"
-
-# Reserva de `useSesion` para variantes sin el módulo auth del frontend.
-STUB_SESION = """
-// Variante de prueba: el módulo auth se ha quitado y `useSesion` ya no
-// existe. Se define una reserva con valores neutros para que las vistas base
-// (Dashboard, AppShell) sigan compilando; la copia es un artefacto desechable.
-export function useSesion() {
-  return {
-    isAdmin: computed(() => false),
-    role: computed<UserRole>(() => 'viewer'),
-  }
-}
-"""
-STUB_IMPORTS = """import { computed } from 'vue'
-
-import type { UserRole } from '@/lib/types'
-"""
 
 
 class FalloVariante(Exception):
@@ -186,7 +164,12 @@ def _editar_registro_backend(copia: Path, quitados: list[str]) -> None:
 
 
 def _editar_registro_frontend(copia: Path, quitados: list[str]) -> None:
-    """Quita del registro del frontend imports, exports y líneas de marcador."""
+    """Quita del registro del frontend imports, exports y líneas de marcador.
+
+    No inyecta código: el registro del frontend ya define él mismo la sesión
+    anónima para cuando ningún módulo la aporta (verificar_variantes solo
+    elimina rutas y líneas de registro).
+    """
     ruta = copia / REGISTRO_FRONTEND.relative_to(REPO)
     lineas = ruta.read_text(encoding="utf-8").splitlines(keepends=True)
     resultado: list[str] = []
@@ -198,15 +181,7 @@ def _editar_registro_frontend(copia: Path, quitados: list[str]) -> None:
         ):
             continue
         resultado.append(linea)
-    texto = "".join(resultado)
-    if "auth" in quitados:
-        # Las vistas base consumen `useSesion`; sin auth no existe.
-        texto = texto.replace(
-            "import type { ModuloFrontend } from '@/modules/base'",
-            STUB_IMPORTS + "\nimport type { ModuloFrontend } from '@/modules/base'",
-        )
-        texto = texto.rstrip("\n") + "\n" + STUB_SESION
-    ruta.write_text(texto, encoding="utf-8")
+    ruta.write_text("".join(resultado), encoding="utf-8")
 
 
 def _ejecutar(paso: str, comando: list[str], cwd: Path) -> None:

@@ -90,3 +90,17 @@ def test_dependencias_entre_modulos_frontend_segun_manifiesto() -> None:
                 f"El módulo '{nombre}' importa de forma no declarada: {ilegal} "
                 f"(en {fichero.relative_to(RAIZ)}); declarado: {sorted(dependencias)}"
             )
+
+
+def test_script_variantes_sin_codigo_del_frontend() -> None:
+    """El script de variantes solo edita registros: nada de código de la app.
+
+    La sesión anónima de las variantes sin auth la define el registro del
+    frontend (`modules/index.ts`); el script no debe inyectar código.
+    """
+    script = (RAIZ / "scripts" / "verificar_variantes.py").read_text(encoding="utf-8")
+    for cadena in ("computed(", "useSesion"):
+        assert cadena not in script, (
+            f"verificar_variantes.py contiene {cadena!r}: el código del frontend "
+            "pertenece al registro (modules/index.ts), no al script de variantes"
+        )
