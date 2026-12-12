@@ -2,9 +2,10 @@ SHELL := /bin/bash
 BACKEND := backend
 FRONTEND := frontend
 UV := uv --directory $(BACKEND)
+MODULOS ?=
 
 .DEFAULT_GOAL := help
-.PHONY: help install install-backend install-frontend dev dev-backend dev-frontend build bundle exe test lint migrate format clean
+.PHONY: help install install-backend install-frontend dev dev-backend dev-frontend build bundle exe test lint variantes migrate format clean
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -51,6 +52,9 @@ format: ## Formatea el código Python
 
 migrate: ## Aplica las migraciones de Alembic
 	$(UV) run alembic upgrade head
+
+variantes: ## Verifica que la app funciona sin los módulos indicados (uso: make variantes MODULOS="audit users")
+	$(UV) run python "$(CURDIR)/scripts/verificar_variantes.py" $(if $(MODULOS),--sin $(MODULOS))
 
 clean: ## Elimina artefactos de compilación y cachés
 	rm -rf $(BACKEND)/static $(FRONTEND)/dist

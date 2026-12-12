@@ -77,23 +77,40 @@ venv. Los tres scripts son idempotentes: puedes relanzarlos sin romper nada.
 ## Estructura
 
 ```
+modulos.toml           Manifiesto de módulos (fuente de verdad de dependencias y rutas)
+MODULOS.md             Cómo están organisados los módulos y cómo añadir/quitar uno
+scripts/
+  verificar_variantes.py  Verifica que la app funciona tras quitar módulos
 backend/
   app/main.py            FastAPI, lifespan, cabeceras de seguridad, CORS, estáticos SPA
-  app/core/              config.py (Settings), reset_tokens.py (tokens de restablecimiento) y security.py (Argon2id, JWT, cookies, rate limit)
+  app/core/              config.py (Settings), correo.py (SMTP), eventos.py (bus en memoria)
   app/db/                base.py (Base declarativa) y session.py (engine/Session)
-  app/models/            user.py, audit_log.py, password_reset_token.py
-  app/schemas/           auth, user, audit_log, pagination
-  app/api/deps.py        get_current_user, require_roles, require_admin
-  app/api/v1/endpoints/  health, auth, users, audit
-  alembic/versions/      0001_initial.py, 0002_password_reset_tokens.py, 0003_user_token_version.py
-  tests/                 pytest + httpx AsyncClient sobre SQLite en memoria
+  app/schemas/           pagination.py
+  app/modules/           base.py (contrato Modulo), health/, auth/, users/, audit/
+  alembic/versions/      Migraciones (la inicial cubre users, password_reset_tokens, audit_logs)
+  tests/                 pytest + httpx AsyncClient sobre SQLite en memoria, por módulo
 frontend/
   src/lib/api.ts         Cliente fetch con credentials y refresh automático ante 401
-  src/stores/            auth.ts (usuario/permisos), ui.ts (tema, sidebar)
-  src/router/index.ts    Guardas requiresAuth y roles
+  src/stores/            ui.ts (tema, sidebar)
+  src/router/index.ts    Rutas construidas desde el registro de módulos
   src/layouts/           AppShell.vue
-  src/views/             Login, ForgotPassword, ResetPassword, Dashboard, UsersAdmin, Audit, Profile
+  src/views/             Dashboard, NotFound
   src/components/ui/     Primitivas shadcn-vue
+  src/modules/           base.ts (contrato), registro index.ts, auth/, users/, audit/
+```
+
+## Módulos
+
+La aplicación se divide en módulos autónomos (`health`, `auth`, `users`,
+`audit`), cada uno con su backend (`app/modules/<m>/`), su frontend
+(`src/modules/<m>/`) y sus tests. El manifiesto `modulos.toml` declara sus
+dependencias y rutas; los tests de aislamiento lo comprueban. Detalles y
+procedimientos en [`MODULOS.md`](MODULOS.md).
+
+Para verificar que la aplicación sigue funcionando tras quitar módulos:
+
+```bash
+make variantes MODULOS="audit users"
 ```
 
 ## API

@@ -15,6 +15,7 @@ Todo se orquesta desde el `Makefile` en la raíz.
 | `make build` | Compila la SPA hacia `backend/static/` |
 | `make test` | `uv run pytest` en `backend/` |
 | `make lint` | `ruff check .` + `npm run type-check` |
+| `make variantes` | Verifica la app sin los módulos indicados: `MODULOS="audit users"` |
 | `make migrate` | `alembic upgrade head` |
 
 Equivalentes directos:
@@ -45,31 +46,42 @@ de `make` para desarrollo en Linux/macOS.
 ## Arquitectura
 
 ```
+modulos.toml          Manifiesto de módulos: fuente de verdad (depende_de, rutas)
+scripts/
+  verificar_variantes.py  Comprueba que la app funciona quitando módulos
 backend/
   app/
     main.py          FastAPI, lifespan, cabeceras de seguridad, CORS, estáticos SPA
     core/
       config.py      Settings (pydantic-settings) leídos de .env
-      security.py    Argon2id, JWT, cookies HttpOnly, rate limit, tokens de un solo uso
+      correo.py      Envío SMTP opcional (ENABLE_EMAIL_FLOWS)
+      eventos.py     Bus de eventos en memoria para desacoplar módulos
     db/
       base.py        Base declarativa + mixin de timestamps
       session.py     Engine/Session según DATABASE_URL, PRAGMA SQLite, create_all
-    models/          User, AuditLog
-    schemas/         Pydantic v2: auth, user, audit_log, pagination
-    api/
-      deps.py        get_db, get_current_user, require_roles
-      v1/endpoints/  health, auth, users, audit
-  alembic/           Migraciones (0001_initial crea users y audit_logs)
-  tests/             Pytest + httpx AsyncClient sobre SQLite en memoria
+    schemas/         pagination.py
+    modules/
+      base.py        dataclass Modulo (router opcional + al_arrancar)
+      __init__.py    Registro: MODULOS con marcadores `# modulo:<nombre>`
+      health/        Endpoint de salud
+      auth/          Autenticación, usuarios, sesiones, tokens de restablecimiento
+      users/         CRUD administrativo de usuarios
+      audit/         Registro y consulta de auditoría
+  alembic/           Migraciones (la inicial las genera verificar_variantes)
+  tests/             Pytest por módulo + test_modulos_aislados/test_modulos_frontend
 
 frontend/
   src/
     lib/             api.ts (cliente fetch con refresh automático), types.ts, utils.ts
-    stores/          auth.ts (usuario/permisos), ui.ts (tema, sidebar)
-    router/          index.ts (guardas requiresAuth y roles)
+    stores/          ui.ts (tema, sidebar)
+    router/          index.ts (rutas construidas desde el registro de módulos)
     layouts/         AppShell.vue (sidebar, breadcrumbs, tema, menú de usuario)
-    views/           Login, ForgotPassword, ResetPassword, Dashboard, UsersAdmin, Audit, Profile, NotFound
+    views/           Dashboard, NotFound
     components/ui/   Primitivas shadcn-vue
+    modules/
+      base.ts        Contrato ModuloFrontend (rutas, menú, guarda, arranque)
+      index.ts       Registro con marcadores `// modulo:<nombre>`
+      auth/ users/ audit/
 ```
 
 ### Flujo de datos
@@ -78,6 +90,32 @@ frontend/
 2. En producción, `npm run build` escribe la SPA en `backend/static/`; FastAPI la sirve
    desde `/` con fallback a `index.html` para las rutas del router.
 3. La ruta de estáticos resuelve `sys._MEIPASS` para empaquetado futuro con PyInstaller.
+
+## Módulos
+
+Regla: **un módulo solo importa de su `depende_de`**. El manifiesto
+`modulos.toml` es la fuente de verdad (descripción, dependencias, rutas y
+marcador de registro). Los tests `backend/tests/test_modulos_aislados.py` y
+`backend/tests/test_modulos_frontend.py` comprueban el aislamiento contra ese
+manifiesto; si añades un import entre módulos, declara la dependencia allí.
+
+Cada módulo se registra en un único punto: `backend/app/modules/__init__.py`
+(marcador `# modulo:<nombre>`) y `frontend/src/modules/index.ts` (marcador
+`// modulo:<nombre>`). Fuera de esos registros nadie importa de los módulos.
+
+Para quitar un módulo: quitar su línea e import de ambos registros, borrar sus
+rutas (las del manifiesto y `frontend/src/modules/<nombre>/`), quitar su
+sección de `modulos.toml` y regenerar la migración inicial de Alembic. Para
+comprobar que la app sigue funcionando sin él:
+
+```bash
+make variantes MODULOS="audit users"
+python scripts/verificar_variantes.py --sin audit users   # equivalente directo
+```
+
+El script copia el repo a un directorio temporal, aplica el desmontaje y
+ejecuta `ruff`, `pytest`, `type-check` y `build` en la copia. Más detalle en
+[`MODULOS.md`](MODULOS.md).
 
 ## Reglas de estilo
 
