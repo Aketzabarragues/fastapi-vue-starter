@@ -3,7 +3,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 
-import { api, ApiError, isSessionAlive } from '@/lib/api'
+import { api, ApiError, request } from '@/lib/api'
 import type { User, UserRole } from '@/lib/types'
 
 const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
@@ -34,7 +34,12 @@ export const useAuthStore = defineStore('auth', () => {
   async function login(email: string, password: string): Promise<void> {
     loading.value = true
     try {
-      await api.post('/auth/login', { email, password })
+      // Un 401 aquí son credenciales incorrectas, no sesión caducada: no renovar.
+      await request('/auth/login', {
+        method: 'POST',
+        body: { email, password },
+        skipRefresh: true,
+      })
       await fetchMe()
     } finally {
       loading.value = false
@@ -66,9 +71,7 @@ export const useAuthStore = defineStore('auth', () => {
     if (initialized.value) return
     loading.value = true
     try {
-      if (await isSessionAlive()) {
-        await fetchMe()
-      }
+      await fetchMe()
     } finally {
       initialized.value = true
       loading.value = false

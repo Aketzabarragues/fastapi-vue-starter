@@ -103,13 +103,3 @@ export const api = {
   put: <T>(path: string, body?: unknown) => request<T>(path, { method: 'PUT', body }),
   delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
 }
-
-/** Comprueba si la sesión sigue viva sin propagar errores. */
-export async function isSessionAlive(): Promise<boolean> {
-  try {
-    await request<unknown>('/auth/me', { method: 'GET', skipRefresh: true })
-    return true
-  } catch {
-    return false
-  }
-}
