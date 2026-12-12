@@ -2,6 +2,7 @@
 
 from httpx import AsyncClient
 
+from tests.ayuda import _id_usuario, _login
 from tests.conftest import ADMIN_EMAIL, ADMIN_PASSWORD, VIEWER_EMAIL, VIEWER_PASSWORD
 
 
@@ -123,3 +124,27 @@ async def test_admin_cannot_delete_own_account(client: AsyncClient) -> None:
     me = await client.get("/api/v1/auth/me")
     response = await client.delete(f"/api/v1/users/{me.json()['id']}")
     assert response.status_code == 400
+
+
+async def test_admin_reset_password_revoca_sesion_del_objetivo(
+    client: AsyncClient, session_factory
+) -> None:
+    """El reseteo administrativo invalida la sesión del usuario objetivo."""
+    await _login(client, ADMIN_EMAIL, ADMIN_PASSWORD)
+    token_viewer = await _login(client, VIEWER_EMAIL, VIEWER_PASSWORD)
+    # Restaurar las cookies de admin tras el login del viewer.
+    await _login(client, ADMIN_EMAIL, ADMIN_PASSWORD)
+
+    session = session_factory()
+    viewer_id = _id_usuario(session, VIEWER_EMAIL)
+    session.close()
+
+    response = await client.post(
+        f"/api/v1/users/{viewer_id}/reset-password",
+        json={"new_password": "nuevaclave123"},
+    )
+    assert response.status_code == 200
+
+    me = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token_viewer}"})
+    assert me.status_code == 401
+    assert me.json()["detail"] == "Sesión revocada"

@@ -4,13 +4,12 @@ from collections.abc import Iterator
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import settings
-from app.modules.auth.modelo import User
 from app.modules.auth.reset_tokens import create_reset_token
 from app.modules.auth.security import _attempts
-from tests.conftest import ADMIN_EMAIL, ADMIN_PASSWORD, VIEWER_EMAIL, VIEWER_PASSWORD
+from tests.ayuda import _id_usuario, _login
+from tests.conftest import VIEWER_EMAIL, VIEWER_PASSWORD
 
 
 @pytest.fixture(autouse=True)
@@ -19,22 +18,6 @@ def limpiar_rate_limit() -> Iterator[None]:
     _attempts.clear()
     yield
     _attempts.clear()
-
-
-@pytest.fixture
-def session_factory(engine):
-    """Sesiones adicionales sobre el motor compartido, sin re-sembrar usuarios."""
-    return sessionmaker(bind=engine, autoflush=False, autocommit=False)
-
-
-def _id_usuario(session: Session, email: str) -> int:
-    return session.query(User).filter(User.email == email).one().id
-
-
-async def _login(client: AsyncClient, email: str, password: str) -> str:
-    response = await client.post("/api/v1/auth/login", json={"email": email, "password": password})
-    assert response.status_code == 200
-    return response.json()["access_token"]
 
 
 async def test_refresh_tras_logout_devuelve_401(client: AsyncClient) -> None:
@@ -113,27 +96,3 @@ async def test_refresh_satura_rate_limit(client: AsyncClient) -> None:
     )
     assert bloqueado.status_code == 429
     assert bloqueado.headers.get("retry-after")
-
-
-async def test_admin_reset_password_revoca_sesion_del_objetivo(
-    client: AsyncClient, session_factory
-) -> None:
-    """El reseteo administrativo invalida la sesión del usuario objetivo."""
-    await _login(client, ADMIN_EMAIL, ADMIN_PASSWORD)
-    token_viewer = await _login(client, VIEWER_EMAIL, VIEWER_PASSWORD)
-    # Restaurar las cookies de admin tras el login del viewer.
-    await _login(client, ADMIN_EMAIL, ADMIN_PASSWORD)
-
-    session = session_factory()
-    viewer_id = _id_usuario(session, VIEWER_EMAIL)
-    session.close()
-
-    response = await client.post(
-        f"/api/v1/users/{viewer_id}/reset-password",
-        json={"new_password": "nuevaclave123"},
-    )
-    assert response.status_code == 200
-
-    me = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token_viewer}"})
-    assert me.status_code == 401
-    assert me.json()["detail"] == "Sesión revocada"

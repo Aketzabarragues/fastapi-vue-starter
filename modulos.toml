@@ -36,5 +36,6 @@ descripcion = "Gestión administrativa de usuarios: CRUD y control de acceso por
 depende_de = ["auth"]
 rutas = [
     "backend/app/modules/users",
+    "backend/tests/users",
 ]
 registro = "modulo:users"

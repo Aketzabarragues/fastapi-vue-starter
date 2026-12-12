@@ -38,6 +38,12 @@ def engine():
     eng.dispose()
 
 
+@pytest.fixture
+def session_factory(engine):
+    """Sesiones adicionales sobre el motor compartido, sin re-sembrar usuarios."""
+    return sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+
 def seed_users(session_factory) -> None:
     """Inserta los usuarios de prueba en la base de datos.
 
