@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 
 import pytest
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 
 from app.core.config import settings
 from app.modules.auth.reset_tokens import create_reset_token
@@ -96,3 +96,36 @@ async def test_refresh_satura_rate_limit(client: AsyncClient) -> None:
     )
     assert bloqueado.status_code == 429
     assert bloqueado.headers.get("retry-after")
+
+
+async def test_refresh_sin_cookie_no_consume_el_rate_limit(
+    client: AsyncClient,
+) -> None:
+    """Una petición anónima (sin cookie) nunca cuenta como intento fallido."""
+    for _ in range(settings.LOGIN_MAX_ATTEMPTS + 3):
+        response = await client.post("/api/v1/auth/refresh")
+        assert response.status_code == 401
+        assert response.status_code != 429
+
+
+async def test_refresh_valido_funciona_tras_peticiones_anonimas(
+    client: AsyncClient,
+) -> None:
+    """Tras llenar el contador con peticiones anónimas, el refresh con cookie válida funciona."""
+    from app.main import app
+
+    await _login(client, VIEWER_EMAIL, VIEWER_PASSWORD)
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as anonimo:
+        for _ in range(settings.LOGIN_MAX_ATTEMPTS + 3):
+            response = await anonimo.post("/api/v1/auth/refresh")
+            assert response.status_code == 401
+
+    # El mecanismo, no solo el síntoma: las peticiones anónimas no acumulan intentos.
+    assert not any(k.startswith("refresh:") and v for k, v in _attempts.items())
+
+    renovacion = await client.post("/api/v1/auth/refresh")
+    assert renovacion.status_code == 200
+    assert renovacion.json()["access_token"]

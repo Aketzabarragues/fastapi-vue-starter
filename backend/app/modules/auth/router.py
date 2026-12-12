@@ -121,7 +121,7 @@ def refresh(request: Request, response: Response, db: DbSession) -> TokenRespons
 
     raw_refresh = request.cookies.get("refresh_token")
     if not raw_refresh:
-        register_failed_attempt(rate_key)
+        # Sin cookie no hay nada que adivinar: lo anónimo no consume el límite por IP.
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token ausente"
         )
