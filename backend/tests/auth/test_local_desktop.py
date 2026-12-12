@@ -8,8 +8,8 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.requests import Request
 
-from app.api.deps import LOCAL_DESKTOP_ALLOWED_HOSTS, get_current_user
 from app.core.config import settings
+from app.modules.auth.deps import LOCAL_DESKTOP_ALLOWED_HOSTS, get_current_user
 from tests.conftest import seed_users
 
 

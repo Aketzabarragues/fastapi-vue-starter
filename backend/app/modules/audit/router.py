@@ -6,10 +6,10 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 from sqlalchemy import func, or_, select
 
-from app.api.deps import AdminUser, DbSession
-from app.models.user import User
 from app.modules.audit.esquemas import AuditLogOut
 from app.modules.audit.modelo import AuditLog
+from app.modules.auth.deps import AdminUser, DbSession
+from app.modules.auth.modelo import User
 from app.schemas.pagination import Page
 
 router = APIRouter(prefix="/audit", tags=["audit"])

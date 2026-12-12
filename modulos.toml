@@ -20,3 +20,21 @@ rutas = [
     "backend/tests/audit",
 ]
 registro = "modulo:audit"
+
+[modulos.auth]
+descripcion = "Autenticación, usuarios y sesiones."
+depende_de = []
+rutas = [
+    "backend/app/modules/auth",
+    "backend/tests/auth",
+]
+registro = "modulo:auth"
+
+[modulos.users]
+descripcion = "Gestión administrativa de usuarios: CRUD y control de acceso por roles."
+# Los modelos y esquemas de usuario los provee el módulo auth.
+depende_de = ["auth"]
+rutas = [
+    "backend/app/modules/users",
+]
+registro = "modulo:users"

@@ -9,11 +9,11 @@ from sqlalchemy import func, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-import app.api.v1.endpoints.auth as auth_endpoint
+import app.modules.auth.router as auth_endpoint
 from app.core.config import settings
-from app.core.reset_tokens import consume_reset_token, create_reset_token
-from app.models.password_reset_token import PasswordResetToken
-from app.models.user import User
+from app.modules.auth.modelo import User
+from app.modules.auth.modelo_reset import PasswordResetToken
+from app.modules.auth.reset_tokens import consume_reset_token, create_reset_token
 from tests.conftest import ADMIN_EMAIL
 
 MENSAJE_GENERICO = "Si el correo está registrado, recibirás las instrucciones"

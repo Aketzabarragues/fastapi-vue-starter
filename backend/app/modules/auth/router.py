@@ -5,12 +5,22 @@ import logging
 import jwt
 from fastapi import APIRouter, HTTPException, Request, Response, status
 
-from app.api.deps import CurrentUser, DbSession
 from app.core.config import settings
 from app.core.correo import send_email
 from app.core.eventos import emitir
-from app.core.reset_tokens import consume_reset_token, create_reset_token
-from app.core.security import (
+from app.modules.auth.deps import CurrentUser, DbSession
+from app.modules.auth.esquemas import (
+    ChangePasswordRequest,
+    ForgotPasswordRequest,
+    LoginRequest,
+    MessageResponse,
+    ResetPasswordRequest,
+    TokenResponse,
+)
+from app.modules.auth.esquemas_usuario import UserOut
+from app.modules.auth.modelo import User
+from app.modules.auth.reset_tokens import consume_reset_token, create_reset_token
+from app.modules.auth.security import (
     ACCESS_TOKEN_COOKIE,
     ACCESS_TOKEN_EXPIRES_SECONDS,
     REFRESH_TOKEN_COOKIE,
@@ -25,16 +35,6 @@ from app.core.security import (
     set_auth_cookies,
     verify_password,
 )
-from app.models.user import User
-from app.schemas.auth import (
-    ChangePasswordRequest,
-    ForgotPasswordRequest,
-    LoginRequest,
-    MessageResponse,
-    ResetPasswordRequest,
-    TokenResponse,
-)
-from app.schemas.user import UserOut
 
 logger = logging.getLogger(__name__)
 

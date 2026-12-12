@@ -17,11 +17,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api.v1.router import api_router
 from app.core.config import settings
-from app.core.security import hash_password
 from app.db.session import SessionLocal, create_all, engine
-from app.models.user import User
 from app.modules import MODULOS
 
 logger = logging.getLogger(__name__)
@@ -35,31 +32,6 @@ def _static_dir() -> Path:
     return Path(__file__).resolve().parent.parent / "static"
 
 
-def _ensure_first_superuser() -> None:
-    """Crea el usuario admin inicial si no existe."""
-    db = SessionLocal()
-    try:
-        existing = (
-            db.query(User)
-            .filter(User.email == settings.FIRST_SUPERUSER_EMAIL.lower())
-            .first()
-        )
-        if existing is not None:
-            return
-        user = User(
-            email=settings.FIRST_SUPERUSER_EMAIL.lower(),
-            full_name="Administrador",
-            hashed_password=hash_password(settings.FIRST_SUPERUSER_PASSWORD),
-            role="admin",
-            is_active=True,
-        )
-        db.add(user)
-        db.commit()
-        logger.info("Usuario admin inicial creado: %s", user.email)
-    finally:
-        db.close()
-
-
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Prepara la base de datos y el usuario inicial antes de servir."""
@@ -71,7 +43,6 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
                 _modulo.al_arrancar(db)
     finally:
         db.close()
-    _ensure_first_superuser()
     logger.info("Backend %s iniciado (entorno: %s)", settings.APP_NAME, settings.ENVIRONMENT)
     yield
     engine.dispose()
@@ -126,8 +97,7 @@ async def validation_exception_handler(
 
 for _modulo in MODULOS:
     if _modulo.router is not None:
-        api_router.include_router(_modulo.router)
-app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+        app.include_router(_modulo.router, prefix=settings.API_V1_PREFIX)
 
 
 def _resolve_static_file(static_dir: Path, full_path: str) -> Path | None:

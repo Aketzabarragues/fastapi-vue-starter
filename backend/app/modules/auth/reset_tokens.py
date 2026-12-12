@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.models.password_reset_token import PasswordResetToken
+from app.modules.auth.modelo_reset import PasswordResetToken
 
 
 def _a_utc(valor: datetime) -> datetime:

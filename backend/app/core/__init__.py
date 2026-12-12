@@ -1,1 +1,1 @@
-"""Núcleo de la aplicación: configuración y seguridad."""
+"""Núcleo de la aplicación: configuración, correo y eventos."""

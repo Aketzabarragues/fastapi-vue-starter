@@ -3,8 +3,8 @@
 from sqlalchemy.orm import Session
 
 from app.core.eventos import suscribir
-from app.models.user import User
 from app.modules.audit.modelo import AuditLog
+from app.modules.auth.modelo import User
 
 
 def _registrar_entrada(

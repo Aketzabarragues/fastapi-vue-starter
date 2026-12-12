@@ -1,9 +1,15 @@
 """Endpoint de salud: comprueba la conexión real a la base de datos."""
 
-from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import text
+from typing import Annotated
 
-from app.api.deps import DbSession
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.db.session import get_db
+
+# Dependencia de sesión propia: el módulo health no depende de auth.
+DbSession = Annotated[Session, Depends(get_db)]
 
 router = APIRouter(tags=["health"])
 

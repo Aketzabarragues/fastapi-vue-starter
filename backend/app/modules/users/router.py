@@ -2,12 +2,12 @@
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 
-from app.api.deps import AdminUser, DbSession
 from app.core.eventos import emitir
-from app.core.security import hash_password
-from app.models.user import User
+from app.modules.auth.deps import AdminUser, DbSession
+from app.modules.auth.esquemas_usuario import AdminPasswordReset, UserCreate, UserOut, UserUpdate
+from app.modules.auth.modelo import User
+from app.modules.auth.security import hash_password
 from app.schemas.pagination import Page
-from app.schemas.user import AdminPasswordReset, UserCreate, UserOut, UserUpdate
 
 router = APIRouter(prefix="/users", tags=["users"])
 

@@ -15,10 +15,8 @@ os.environ.setdefault("ENVIRONMENT", "test")
 
 # Importar el registro de módulos registra todos los modelos (incluidos los
 # de los módulos) en `Base.metadata` antes de que `create_all` cree las tablas.
-from app import modules  # noqa: F401
-from app.core.security import hash_password
 from app.db.base import Base
-from app.models.user import User
+from app.modules import MODULOS
 
 ADMIN_EMAIL = "admin@example.com"
 ADMIN_PASSWORD = "admin1234"
@@ -41,7 +39,17 @@ def engine():
 
 
 def seed_users(session_factory) -> None:
-    """Inserta los usuarios de prueba en la base de datos."""
+    """Inserta los usuarios de prueba en la base de datos.
+
+    Solo siembra si el módulo auth está registrado: en una variante de
+    desmontaje sin auth no hay usuarios que insertar y los tests que dependan
+    de ellos fallarán de forma visible.
+    """
+    if not any(_modulo.nombre == "auth" for _modulo in MODULOS):
+        return
+    from app.modules.auth.modelo import User
+    from app.modules.auth.security import hash_password
+
     session = session_factory()
     session.add_all(
         [

@@ -7,9 +7,9 @@ from httpx import AsyncClient
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import settings
-from app.core.reset_tokens import create_reset_token
-from app.core.security import _attempts
-from app.models.user import User
+from app.modules.auth.modelo import User
+from app.modules.auth.reset_tokens import create_reset_token
+from app.modules.auth.security import _attempts
 from tests.conftest import ADMIN_EMAIL, ADMIN_PASSWORD, VIEWER_EMAIL, VIEWER_PASSWORD
 
 
