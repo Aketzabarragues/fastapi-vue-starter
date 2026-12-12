@@ -1,37 +1,13 @@
-"""Utilidades compartidas por los endpoints: auditoría y cliente de correo."""
+"""Envío de correos electrónicos vía SMTP."""
 
 import logging
 from email.message import EmailMessage
 
 import aiosmtplib
-from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.models.audit_log import AuditLog
-from app.models.user import User
 
 logger = logging.getLogger(__name__)
-
-
-def register_audit(
-    db: Session,
-    *,
-    user: User | None,
-    action: str,
-    entity: str,
-    detail: str | None = None,
-    ip_address: str | None = None,
-) -> AuditLog:
-    """Registra una entrada de auditoría en la sesión actual."""
-    entry = AuditLog(
-        user_id=user.id if user else None,
-        action=action,
-        entity=entity,
-        detail=detail,
-        ip_address=ip_address,
-    )
-    db.add(entry)
-    return entry
 
 
 async def send_email(to: str, subject: str, body: str) -> bool:

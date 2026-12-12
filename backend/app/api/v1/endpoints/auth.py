@@ -6,8 +6,9 @@ import jwt
 from fastapi import APIRouter, HTTPException, Request, Response, status
 
 from app.api.deps import CurrentUser, DbSession
-from app.api.v1.endpoints._services import register_audit, send_email
 from app.core.config import settings
+from app.core.correo import send_email
+from app.core.eventos import emitir
 from app.core.reset_tokens import consume_reset_token, create_reset_token
 from app.core.security import (
     ACCESS_TOKEN_COOKIE,
@@ -64,8 +65,9 @@ def login(
     user = db.query(User).filter(User.email == payload.email.lower()).first()
     if user is None or not verify_password(payload.password, user.hashed_password):
         register_failed_attempt(rate_key)
-        register_audit(
-            db,
+        emitir(
+            "auditoria",
+            db=db,
             user=None,
             action="login_failed",
             entity="user",
@@ -87,8 +89,9 @@ def login(
     refresh_token = create_refresh_token(user.id, user.token_version)
     set_auth_cookies(response, access_token, refresh_token)
 
-    register_audit(
-        db,
+    emitir(
+        "auditoria",
+        db=db,
         user=user,
         action="login",
         entity="user",
@@ -181,8 +184,9 @@ def logout(request: Request, response: Response, db: DbSession) -> MessageRespon
     usuario = _usuario_desde_cookies(request, db)
     if usuario is not None:
         usuario.token_version += 1
-        register_audit(
-            db,
+        emitir(
+            "auditoria",
+            db=db,
             user=usuario,
             action="logout",
             entity="user",
@@ -190,8 +194,9 @@ def logout(request: Request, response: Response, db: DbSession) -> MessageRespon
             ip_address=_client_ip(request),
         )
     else:
-        register_audit(
-            db,
+        emitir(
+            "auditoria",
+            db=db,
             user=None,
             action="logout",
             entity="user",
@@ -230,8 +235,9 @@ async def forgot_password(
         )
 
     token = create_reset_token(db, user.id)
-    register_audit(
-        db,
+    emitir(
+        "auditoria",
+        db=db,
         user=user,
         action="forgot_password",
         entity="user",
@@ -266,8 +272,9 @@ def reset_password(
         )
     user.hashed_password = hash_password(payload.new_password)
     user.token_version += 1
-    register_audit(
-        db,
+    emitir(
+        "auditoria",
+        db=db,
         user=user,
         action="reset_password",
         entity="user",
@@ -293,8 +300,9 @@ def change_password(
         )
     current_user.hashed_password = hash_password(payload.new_password)
     current_user.token_version += 1
-    register_audit(
-        db,
+    emitir(
+        "auditoria",
+        db=db,
         user=current_user,
         action="change_password",
         entity="user",

@@ -9,3 +9,14 @@ rutas = [
     "backend/tests/health",
 ]
 registro = "modulo:health"
+
+[modulos.audit]
+descripcion = "Registro y consulta de la auditoría de la aplicación."
+# La FK de audit_logs.user_id apunta a users.id (tabla del módulo auth):
+# dependencia de esquema, no de código Python.
+depende_de = ["auth"]
+rutas = [
+    "backend/app/modules/audit",
+    "backend/tests/audit",
+]
+registro = "modulo:audit"

@@ -7,9 +7,9 @@ from fastapi import APIRouter, Query
 from sqlalchemy import func, or_, select
 
 from app.api.deps import AdminUser, DbSession
-from app.models.audit_log import AuditLog
 from app.models.user import User
-from app.schemas.audit_log import AuditLogOut
+from app.modules.audit.esquemas import AuditLogOut
+from app.modules.audit.modelo import AuditLog
 from app.schemas.pagination import Page
 
 router = APIRouter(prefix="/audit", tags=["audit"])

@@ -13,6 +13,9 @@ os.environ.setdefault("DATABASE_URL", "sqlite://")
 os.environ.setdefault("SECRET_KEY", "clave-de-pruebas-suficientemente-larga")
 os.environ.setdefault("ENVIRONMENT", "test")
 
+# Importar el registro de módulos registra todos los modelos (incluidos los
+# de los módulos) en `Base.metadata` antes de que `create_all` cree las tablas.
+from app import modules  # noqa: F401
 from app.core.security import hash_password
 from app.db.base import Base
 from app.models.user import User

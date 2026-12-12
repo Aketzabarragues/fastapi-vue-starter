@@ -3,7 +3,7 @@
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 
 from app.api.deps import AdminUser, DbSession
-from app.api.v1.endpoints._services import register_audit
+from app.core.eventos import emitir
 from app.core.security import hash_password
 from app.models.user import User
 from app.schemas.pagination import Page
@@ -74,8 +74,9 @@ def create_user(
     )
     db.add(user)
     db.flush()
-    register_audit(
-        db,
+    emitir(
+        "auditoria",
+        db=db,
         user=_admin,
         action="create",
         entity="user",
@@ -134,8 +135,9 @@ def update_user(
         # Contraseña nueva o cuenta desactivada: revocar sesiones del usuario.
         user.token_version += 1
 
-    register_audit(
-        db,
+    emitir(
+        "auditoria",
+        db=db,
         user=current_admin,
         action="update",
         entity="user",
@@ -159,8 +161,9 @@ def delete_user(
     user = _get_user_or_404(db, user_id)
     email = user.email
     db.delete(user)
-    register_audit(
-        db,
+    emitir(
+        "auditoria",
+        db=db,
         user=current_admin,
         action="delete",
         entity="user",
@@ -183,8 +186,9 @@ def admin_reset_password(
     user = _get_user_or_404(db, user_id)
     user.hashed_password = hash_password(payload.new_password)
     user.token_version += 1
-    register_audit(
-        db,
+    emitir(
+        "auditoria",
+        db=db,
         user=current_admin,
         action="admin_reset_password",
         entity="user",

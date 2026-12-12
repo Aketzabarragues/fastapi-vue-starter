@@ -1,10 +1,15 @@
 """Verifica que db.get(User, id) no dispara SELECT extra a audit_logs."""
 
+import pytest
 from sqlalchemy import event
 from sqlalchemy.orm import sessionmaker
 
-from app.models.audit_log import AuditLog
 from app.models.user import User
+
+# El modelo AuditLog vive en el módulo `audit`: sin él no hay tabla que comprobar.
+pytest.importorskip("app.modules.audit.modelo")
+
+from app.modules.audit.modelo import AuditLog
 
 
 def test_get_usuario_sin_consulta_extra_a_audit_logs(engine) -> None:

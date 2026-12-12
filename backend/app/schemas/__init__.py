@@ -1,6 +1,5 @@
 """Esquemas Pydantic de la aplicación."""
 
-from app.schemas.audit_log import AuditLogCreate, AuditLogOut
 from app.schemas.auth import (
     ChangePasswordRequest,
     ForgotPasswordRequest,
@@ -14,8 +13,6 @@ from app.schemas.user import AdminPasswordReset, UserCreate, UserOut, UserUpdate
 
 __all__ = [
     "AdminPasswordReset",
-    "AuditLogCreate",
-    "AuditLogOut",
     "ChangePasswordRequest",
     "ForgotPasswordRequest",
     "LoginRequest",
