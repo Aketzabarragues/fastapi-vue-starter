@@ -44,3 +44,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 - Las rutas de frontend de cada módulo se declaran en `modulos.toml` (antes el
   manifiesto solo listaba backend y tests).
+- La sesión se restaura al recargar: si el access token ha caducado pero el refresh
+  sigue vigente, la aplicación renueva y reintenta en vez de expulsar al usuario al
+  login.
+- El login con credenciales incorrectas ya no lanza una renovación inútil.
+- El refresh sin cookie de refresh no consume intentos del límite por IP.
+- La dependencia `@vue/compiler-sfc` del detector de imports queda declarada en
+  `package.json`.

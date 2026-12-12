@@ -161,8 +161,17 @@ detalle en [`MODULOS.md`](MODULOS.md).
   acciones no autorizadas.
 - El cliente HTTP renueva el access token automáticamente ante un `401` y reintenta la petición
   una sola vez.
+- Restauración de sesión al recargar: `store.init()` pide el usuario; si el access token ha
+  caducado pero el refresh sigue vigente, el cliente renueva y reintenta una sola vez, de modo
+  que recargar la página no expulsa al usuario al login. `login` usa `skipRefresh: true`
+  porque un 401 ahí son credenciales incorrectas, no una sesión caducada.
 - El rate limit de login vive **en memoria, por proceso**: con varios workers o instancias cada
   uno lleva su propio contador.
+- Un `POST /auth/refresh` sin cookie de refresh es una petición anónima y **no consume
+  intentos** del límite por IP: una visita anónima no es un ataque y el límite es compartido
+  por IP, así que varios usuarios detrás del mismo IP se bloquearían entre sí. Con cookie
+  inválida, caducada, revocada o de usuario inactivo sí cuenta y aplica el límite con
+  `Retry-After`.
 
 ## Antes de dar por terminada una tarea
 
