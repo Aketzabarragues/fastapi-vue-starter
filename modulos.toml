@@ -1,0 +1,11 @@
+# Manifiesto de módulos de la aplicación.
+# Fuente de verdad: para quitar un módulo se borran sus rutas y su línea de registro.
+
+[modulos.health]
+descripcion = "Endpoint de salud de la aplicación."
+depende_de = []
+rutas = [
+    "backend/app/modules/health",
+    "backend/tests/health",
+]
+registro = "modulo:health"

@@ -52,6 +52,6 @@ def get_db() -> Iterator[Session]:
 
 def create_all() -> None:
     """Crea las tablas declaradas en los modelos."""
-    from app import models  # noqa: F401  (registra los modelos en Base.metadata)
+    from app import modules  # noqa: F401  (registra los modelos en Base.metadata)
 
     Base.metadata.create_all(bind=engine)

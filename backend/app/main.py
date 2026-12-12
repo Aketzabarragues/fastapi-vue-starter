@@ -22,6 +22,7 @@ from app.core.config import settings
 from app.core.security import hash_password
 from app.db.session import SessionLocal, create_all, engine
 from app.models.user import User
+from app.modules import MODULOS
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +64,13 @@ def _ensure_first_superuser() -> None:
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Prepara la base de datos y el usuario inicial antes de servir."""
     create_all()
+    db = SessionLocal()
+    try:
+        for _modulo in MODULOS:
+            if _modulo.al_arrancar is not None:
+                _modulo.al_arrancar(db)
+    finally:
+        db.close()
     _ensure_first_superuser()
     logger.info("Backend %s iniciado (entorno: %s)", settings.APP_NAME, settings.ENVIRONMENT)
     yield
@@ -116,6 +124,9 @@ async def validation_exception_handler(
     )
 
 
+for _modulo in MODULOS:
+    if _modulo.router is not None:
+        api_router.include_router(_modulo.router)
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
 
 
