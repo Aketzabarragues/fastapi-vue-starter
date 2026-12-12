@@ -31,11 +31,12 @@ otros módulos declarados en su `depende_de`.
 | Módulo | Descripción | Depende de | Rutas que se borran |
 |---|---|---|---|
 | `health` | Endpoint de salud de la aplicación. | — | `backend/app/modules/health`, `backend/tests/health` |
-| `audit` | Registro y consulta de la auditoría. | `auth` | `backend/app/modules/audit`, `backend/tests/audit` |
-| `auth` | Autenticación, usuarios y sesiones. | — | `backend/app/modules/auth`, `backend/tests/auth` |
-| `users` | Gestión administrativa de usuarios. | `auth` | `backend/app/modules/users`, `backend/tests/users` |
+| `audit` | Registro y consulta de la auditoría. | `auth` | `backend/app/modules/audit`, `backend/tests/audit`, `frontend/src/modules/audit` |
+| `auth` | Autenticación, usuarios y sesiones. | — | `backend/app/modules/auth`, `backend/tests/auth`, `frontend/src/modules/auth` |
+| `users` | Gestión administrativa de usuarios. | `auth` | `backend/app/modules/users`, `backend/tests/users`, `frontend/src/modules/users` |
 
-Las rutas completas están en `modulos.toml`. `audit` depende de `auth` a nivel
+Las rutas completas están en `modulos.toml`: backend, tests y frontend de cada
+módulo (`health` no tiene frontend). `audit` depende de `auth` a nivel
 de esquema (la FK de `audit_logs.user_id` apunta a `users.id`), no de código
 Python. En el frontend los módulos comparten nombres con los del backend.
 
@@ -55,8 +56,7 @@ Python. En el frontend los módulos comparten nombres con los del backend.
 
 1. Quitar su línea del registro de backend y del registro de frontend (con su
    marcador) y los imports correspondientes.
-2. Borrar sus rutas: las listadas en `modulos.toml` y
-   `frontend/src/modules/<nombre>/`.
+2. Borrar sus rutas: las listadas en `modulos.toml` (backend, tests y frontend).
 3. Quitar su sección del manifiesto `modulos.toml`.
 4. Regenerar las migraciones: `cd backend && rm alembic/versions/*.py &&
    uv run alembic revision --autogenerate -m "migracion-inicial"`.

@@ -8,6 +8,7 @@ importa de otro salvo los declarados en `depende_de`, y que fuera de
 import re
 import tomllib
 from pathlib import Path
+from typing import cast
 
 RAIZ = Path(__file__).resolve().parents[2]
 DIRECTORIO_APP = RAIZ / "backend" / "app"
@@ -44,6 +45,15 @@ def test_aislamiento_entre_modulos() -> None:
             assert not ilegal, (
                 f"El módulo '{nombre}' importa de forma no declarada: {ilegal} "
                 f"(en {fichero.relative_to(RAIZ)})"
+            )
+
+
+def test_rutas_declaradas_existen() -> None:
+    """Toda ruta declarada en `rutas` del manifiesto existe en el repositorio."""
+    for nombre, definicion in _cargar_modulos().items():
+        for ruta in cast("list[str]", definicion["rutas"]):
+            assert (RAIZ / ruta).exists(), (
+                f"La ruta '{ruta}' declarada para el módulo '{nombre}' no existe"
             )
 
 

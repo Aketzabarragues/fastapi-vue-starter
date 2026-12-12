@@ -3,6 +3,7 @@
 
 [modulos.health]
 descripcion = "Endpoint de salud de la aplicación."
+# Sin presencia en el frontend: solo es un endpoint de backend, sin vistas.
 depende_de = []
 rutas = [
     "backend/app/modules/health",
@@ -18,6 +19,7 @@ depende_de = ["auth"]
 rutas = [
     "backend/app/modules/audit",
     "backend/tests/audit",
+    "frontend/src/modules/audit",
 ]
 registro = "modulo:audit"
 
@@ -27,6 +29,7 @@ depende_de = []
 rutas = [
     "backend/app/modules/auth",
     "backend/tests/auth",
+    "frontend/src/modules/auth",
 ]
 registro = "modulo:auth"
 
@@ -37,5 +40,6 @@ depende_de = ["auth"]
 rutas = [
     "backend/app/modules/users",
     "backend/tests/users",
+    "frontend/src/modules/users",
 ]
 registro = "modulo:users"

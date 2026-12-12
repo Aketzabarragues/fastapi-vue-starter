@@ -319,12 +319,10 @@ def _main(argv: list[str] | None = None) -> int:
         if not argumentos.sin_frontend:
             _enlazar_node_modules(copia)
 
-        # Quita los módulos de la copia: rutas, manifiesto y registros.
+        # Quita los módulos de la copia: rutas declaradas en el manifiesto
+        # (backend, tests y frontend), manifiesto y registros.
         for nombre in quitados:
             _borrar_rutas(copia, modulos[nombre]["rutas"])
-            # El manifiesto solo lista rutas de backend; el módulo frontend
-            # vive en su propio directorio con el mismo nombre.
-            shutil.rmtree(copia / "frontend" / "src" / "modules" / nombre, ignore_errors=True)
         if "auth" in quitados:
             # `tests/ayuda.py` siembra y autentica usuarios: solo lo consumen
             # tests de auth/users, y auth no puede quitarse sin ellos.
