@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { ApiError } from '@/lib/api'
-import { useAuthStore } from '@/stores/auth'
+import { useAuthStore } from '@/modules/auth/store'
 
 const auth = useAuthStore()
 const saving = ref(false)

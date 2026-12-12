@@ -1,6 +1,6 @@
 /** Guarda de sesión: restaura el estado de autenticación y decide redirecciones. */
 
-import { useAuthStore } from '@/stores/auth'
+import { useAuthStore } from '@/modules/auth/store'
 import type { GuardaModulo } from '@/modules/base'
 
 export const guardaAuth: GuardaModulo = async (to) => {

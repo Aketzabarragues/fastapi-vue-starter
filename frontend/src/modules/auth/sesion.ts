@@ -2,7 +2,7 @@
 
 import { computed } from 'vue'
 
-import { useAuthStore } from '@/stores/auth'
+import { useAuthStore } from '@/modules/auth/store'
 
 export function useSesion() {
   const auth = useAuthStore()

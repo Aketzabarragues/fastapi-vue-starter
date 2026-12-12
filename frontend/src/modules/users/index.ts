@@ -8,7 +8,7 @@ export const modulo: ModuloFrontend = {
     {
       path: 'users',
       name: 'users',
-      component: () => import('@/views/UsersAdminView.vue'),
+      component: () => import('@/modules/users/UsersAdminView.vue'),
       meta: { requiresAuth: true, roles: ['admin'], title: 'Usuarios' },
     },
   ],

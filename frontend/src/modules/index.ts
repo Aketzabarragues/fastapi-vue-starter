@@ -15,6 +15,9 @@ import * as auth from '@/modules/auth'
 import * as users from '@/modules/users'
 
 export { useSesion } from '@/modules/auth/sesion'
+// Punto de extensión del registro: lo que vive fuera de src/modules/ (layout,
+// vistas base) solo puede importar de aquí, incluido el tipo de entrada de menú.
+export type { EntradaMenu } from '@/modules/base'
 
 export const MODULOS: ModuloFrontend[] = [
   users.modulo, // modulo:users

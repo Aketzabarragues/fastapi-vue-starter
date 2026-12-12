@@ -12,19 +12,19 @@ export const modulo: ModuloFrontend = {
     {
       path: '/login',
       name: 'login',
-      component: () => import('@/views/LoginView.vue'),
+      component: () => import('@/modules/auth/LoginView.vue'),
       meta: { public: true, title: 'Iniciar sesión' },
     },
     {
       path: '/forgot-password',
       name: 'forgot-password',
-      component: () => import('@/views/ForgotPasswordView.vue'),
+      component: () => import('@/modules/auth/ForgotPasswordView.vue'),
       meta: { public: true, title: 'Recuperar contraseña' },
     },
     {
       path: '/reset-password',
       name: 'reset-password',
-      component: () => import('@/views/ResetPasswordView.vue'),
+      component: () => import('@/modules/auth/ResetPasswordView.vue'),
       meta: { public: true, title: 'Restablecer contraseña' },
     },
   ],
@@ -32,7 +32,7 @@ export const modulo: ModuloFrontend = {
     {
       path: 'profile',
       name: 'profile',
-      component: () => import('@/views/ProfileView.vue'),
+      component: () => import('@/modules/auth/ProfileView.vue'),
       meta: { requiresAuth: true, title: 'Perfil' },
     },
   ],

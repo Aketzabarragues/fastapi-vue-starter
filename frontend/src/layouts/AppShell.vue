@@ -15,8 +15,7 @@ import {
 
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
-import type { EntradaMenu } from '@/modules/base'
-import { MODULOS, useSesion } from '@/modules'
+import { MODULOS, useSesion, type EntradaMenu } from '@/modules'
 import { useUiStore } from '@/stores/ui'
 
 const route = useRoute()

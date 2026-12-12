@@ -8,7 +8,7 @@ export const modulo: ModuloFrontend = {
     {
       path: 'audit',
       name: 'audit',
-      component: () => import('@/views/AuditView.vue'),
+      component: () => import('@/modules/audit/AuditView.vue'),
       meta: { requiresAuth: true, roles: ['admin'], title: 'Auditoría' },
     },
   ],
