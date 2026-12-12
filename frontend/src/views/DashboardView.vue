@@ -15,10 +15,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Separator } from '@/components/ui/separator'
 import { api } from '@/lib/api'
 import type { HealthStatus, Page, User } from '@/lib/types'
-import { useAuthStore } from '@/stores/auth'
+import { useSesion } from '@/modules'
 import { useUiStore } from '@/stores/ui'
 
-const auth = useAuthStore()
+const { isAdmin, role } = useSesion()
 const ui = useUiStore()
 
 const health = ref<HealthStatus | null>(null)
@@ -42,7 +42,7 @@ async function loadDashboard(): Promise<void> {
     const status = await api.get<HealthStatus>('/health')
     health.value = status
 
-    if (auth.isAdmin) {
+    if (isAdmin.value) {
       const page = await api.get<Page<User>>('/users?page=1&page_size=5')
       recentUsers.value = page.items
       kpis.value = [
@@ -57,7 +57,7 @@ async function loadDashboard(): Promise<void> {
       kpis.value = [
         {
           label: 'Sesión',
-          value: auth.role ?? '—',
+          value: role.value ?? '—',
           hint: 'Rol asignado',
           icon: ShieldCheck,
         },
@@ -147,7 +147,7 @@ onMounted(loadDashboard)
       </Card>
     </div>
 
-    <Card v-if="auth.isAdmin && recentUsers.length > 0">
+    <Card v-if="isAdmin && recentUsers.length > 0">
       <CardHeader>
         <CardTitle class="text-base">Usuarios recientes</CardTitle>
         <CardDescription>Últimos registros dados de alta en el sistema</CardDescription>

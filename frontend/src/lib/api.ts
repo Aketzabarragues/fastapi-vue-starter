@@ -2,7 +2,8 @@
  * Cliente HTTP centralizado.
  *
  * - Envía y recibe cookies (`credentials: 'include'`).
- * - Ante un `401` intenta renovar el access token una sola vez y reintenta la petición.
+ * - Ante un `401` intenta renovar el access token una sola vez y reintenta la petición,
+ *   usando la función de renovación registrada con `configurarRenovacion`.
  * - Los errores se normalizan en `ApiError` con detalle tipado.
  */
 
@@ -24,26 +25,16 @@ export class ApiError extends Error {
 
 const API_BASE = '/api/v1'
 
-let refreshPromise: Promise<boolean> | null = null
+type RenovarSesion = () => Promise<boolean>
 
-async function refreshSession(): Promise<boolean> {
-  refreshPromise ??= (async () => {
-    try {
-      const response = await fetch(`${API_BASE}/auth/refresh`, {
-        method: 'POST',
-        credentials: 'include',
-      })
-      return response.ok
-    } catch {
-      return false
-    } finally {
-      // Libera el refresh en curso para que la siguiente llamada pueda reintentar.
-      queueMicrotask(() => {
-        refreshPromise = null
-      })
-    }
-  })()
-  return refreshPromise
+let renovar: RenovarSesion | null = null
+
+/**
+ * Registra la función que renueva la sesión ante un 401. La aporta el módulo
+ * auth en su arranque; sin función registrada el 401 se propaga como `ApiError`.
+ */
+export function configurarRenovacion(fn: RenovarSesion): void {
+  renovar = fn
 }
 
 function extractMessage(payload: ApiErrorPayload | undefined, fallback: string): string {
@@ -83,8 +74,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
 
-  if (response.status === 401 && !skipRefresh) {
-    const renewed = await refreshSession()
+  if (response.status === 401 && !skipRefresh && renovar) {
+    const renewed = await renovar()
     if (renewed) {
       return request<T>(path, { ...options, skipRefresh: true })
     }

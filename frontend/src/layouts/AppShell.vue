@@ -1,52 +1,46 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import type { Component } from 'vue'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
 import {
   ChevronLeft,
   LayoutDashboard,
+  Menu,
   Moon,
   ScrollText,
   Sun,
-  Users,
   UserRound,
-  LogOut,
-  Menu,
+  Users,
 } from 'lucide-vue-next'
 
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { Separator } from '@/components/ui/separator'
-import { useAuthStore } from '@/stores/auth'
+import type { EntradaMenu } from '@/modules/base'
+import { MODULOS, useSesion } from '@/modules'
 import { useUiStore } from '@/stores/ui'
 
 const route = useRoute()
-const router = useRouter()
-const auth = useAuthStore()
 const ui = useUiStore()
+const { role } = useSesion()
 
-interface NavItem {
-  label: string
-  to: string
-  icon: typeof LayoutDashboard
-  adminOnly?: boolean
+const ICONOS: Record<string, Component> = {
+  'layout-dashboard': LayoutDashboard,
+  'scroll-text': ScrollText,
+  users: Users,
+  'user-round': UserRound,
 }
 
-const navItems: NavItem[] = [
-  { label: 'Panel', to: '/', icon: LayoutDashboard },
-  { label: 'Usuarios', to: '/users', icon: Users, adminOnly: true },
-  { label: 'Auditoría', to: '/audit', icon: ScrollText, adminOnly: true },
-  { label: 'Perfil', to: '/profile', icon: UserRound },
+const menu: EntradaMenu[] = [
+  { titulo: 'Panel', ruta: '/', icono: 'layout-dashboard' },
+  ...MODULOS.flatMap((modulo) => modulo.menu ?? []),
 ]
 
-const visibleItems = computed(() => navItems.filter((item) => !item.adminOnly || auth.isAdmin))
+const visibleItems = computed(() =>
+  menu.filter((item) => !item.roles || item.roles.includes(role.value ?? '')),
+)
+
+// El menú de usuario lo aporta el primer módulo que lo registre (hoy, auth).
+const menuUsuario = MODULOS.find((modulo) => modulo.menuUsuario)?.menuUsuario
 
 const breadcrumbs = computed(() => {
   const trail: { label: string; to?: string }[] = [{ label: 'Inicio', to: '/' }]
@@ -54,20 +48,6 @@ const breadcrumbs = computed(() => {
   if (title && title !== 'Panel') trail.push({ label: title })
   return trail
 })
-
-const initials = computed(() =>
-  auth.displayName
-    .split(' ')
-    .map((part) => part.charAt(0))
-    .join('')
-    .slice(0, 2)
-    .toUpperCase(),
-)
-
-async function onLogout(): Promise<void> {
-  await auth.logout()
-  await router.push({ name: 'login' })
-}
 </script>
 
 <template>
@@ -91,18 +71,18 @@ async function onLogout(): Promise<void> {
       <nav class="flex-1 space-y-1 overflow-y-auto p-2">
         <RouterLink
           v-for="item in visibleItems"
-          :key="item.to"
-          :to="item.to"
+          :key="item.ruta"
+          :to="item.ruta"
           class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
           :class="
-            route.path === item.to
+            route.path === item.ruta
               ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
               : 'text-sidebar-foreground/80'
           "
-          :title="ui.sidebarCollapsed ? item.label : undefined"
+          :title="ui.sidebarCollapsed ? item.titulo : undefined"
         >
-          <component :is="item.icon" class="size-4 shrink-0" />
-          <span v-if="!ui.sidebarCollapsed">{{ item.label }}</span>
+          <component :is="ICONOS[item.icono ?? '']" class="size-4 shrink-0" />
+          <span v-if="!ui.sidebarCollapsed">{{ item.titulo }}</span>
         </RouterLink>
       </nav>
 
@@ -147,41 +127,7 @@ async function onLogout(): Promise<void> {
             <Moon v-else class="size-4" />
           </Button>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger as-child>
-              <Button variant="ghost" size="sm" class="gap-2 pl-2">
-                <span
-                  class="flex size-6 items-center justify-center rounded-full bg-muted text-[10px] font-semibold"
-                >
-                  {{ initials }}
-                </span>
-                <span class="hidden max-w-32 truncate sm:inline">{{ auth.displayName }}</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" class="w-56">
-              <DropdownMenuLabel class="flex flex-col gap-1">
-                <span class="truncate text-sm font-medium">{{ auth.displayName }}</span>
-                <span class="truncate text-xs font-normal text-muted-foreground">
-                  {{ auth.user?.email }}
-                </span>
-                <Badge v-if="auth.role" variant="secondary" class="mt-1 w-fit">
-                  {{ auth.role }}
-                </Badge>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem as-child>
-                <RouterLink to="/profile">
-                  <UserRound class="size-4" />
-                  Mi perfil
-                </RouterLink>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" @click="onLogout">
-                <LogOut class="size-4" />
-                Cerrar sesión
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <component :is="menuUsuario" />
         </div>
       </header>
 

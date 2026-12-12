@@ -1,9 +1,9 @@
-/** Rutas de la aplicación con guardas de autenticación y roles. */
+/** Rutas de la aplicación construidas desde el registro de módulos. */
 
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 
-import { useAuthStore } from '@/stores/auth'
+import { MODULOS } from '@/modules'
 import type { UserRole } from '@/lib/types'
 
 declare module 'vue-router' {
@@ -16,24 +16,7 @@ declare module 'vue-router' {
 }
 
 const routes: RouteRecordRaw[] = [
-  {
-    path: '/login',
-    name: 'login',
-    component: () => import('@/views/LoginView.vue'),
-    meta: { public: true, title: 'Iniciar sesión' },
-  },
-  {
-    path: '/forgot-password',
-    name: 'forgot-password',
-    component: () => import('@/views/ForgotPasswordView.vue'),
-    meta: { public: true, title: 'Recuperar contraseña' },
-  },
-  {
-    path: '/reset-password',
-    name: 'reset-password',
-    component: () => import('@/views/ResetPasswordView.vue'),
-    meta: { public: true, title: 'Restablecer contraseña' },
-  },
+  ...MODULOS.flatMap((modulo) => modulo.rutasPublicas ?? []),
   {
     path: '/',
     component: () => import('@/layouts/AppShell.vue'),
@@ -45,24 +28,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/DashboardView.vue'),
         meta: { requiresAuth: true, title: 'Panel' },
       },
-      {
-        path: 'users',
-        name: 'users',
-        component: () => import('@/views/UsersAdminView.vue'),
-        meta: { requiresAuth: true, roles: ['admin'], title: 'Usuarios' },
-      },
-      {
-        path: 'audit',
-        name: 'audit',
-        component: () => import('@/views/AuditView.vue'),
-        meta: { requiresAuth: true, roles: ['admin'], title: 'Auditoría' },
-      },
-      {
-        path: 'profile',
-        name: 'profile',
-        component: () => import('@/views/ProfileView.vue'),
-        meta: { requiresAuth: true, title: 'Perfil' },
-      },
+      ...MODULOS.flatMap((modulo) => modulo.rutasShell ?? []),
     ],
   },
   {
@@ -79,25 +45,14 @@ export const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 })
 
-router.beforeEach(async (to) => {
-  const auth = useAuthStore()
-  await auth.init()
-
-  if (to.meta.public) {
-    // Si ya hay sesión, las vistas públicas redirigen al panel.
-    if (to.name === 'login' && auth.isAuthenticated) return { name: 'dashboard' }
-    return true
+// Un solo beforeEach que compone las guardas de los módulos (hoy, solo auth):
+// la primera que devuelva una redirección la propaga; `true` o nada permite seguir.
+router.beforeEach(async (to, from) => {
+  for (const modulo of MODULOS) {
+    if (!modulo.guarda) continue
+    const resultado = await modulo.guarda(to, from)
+    if (resultado !== undefined && resultado !== true) return resultado
   }
-
-  if (to.meta.requiresAuth && !auth.isAuthenticated) {
-    return { name: 'login', query: { redirect: to.fullPath } }
-  }
-
-  const roles = to.meta.roles
-  if (roles && roles.length > 0 && !auth.hasRole(roles)) {
-    return { name: 'dashboard' }
-  }
-
   return true
 })
 
