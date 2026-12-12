@@ -13,7 +13,7 @@ Todo se orquesta desde el `Makefile` en la raíz.
 | `make dev-backend` | Solo Uvicorn con recarga |
 | `make dev-frontend` | Solo Vite |
 | `make build` | Compila la SPA hacia `backend/static/` |
-| `make test` | `uv run pytest` en `backend/` |
+| `make test` | `uv run pytest` en `backend/` + `npm test` en `frontend/` |
 | `make lint` | `ruff check .` + `npm run type-check` |
 | `make variantes` | Verifica la app sin los módulos indicados: `MODULOS="audit users"` |
 | `make migrate` | `alembic upgrade head` |
@@ -24,6 +24,7 @@ Equivalentes directos:
 cd backend && uv run pytest
 cd backend && uv run ruff check .
 cd frontend && npm run type-check
+cd frontend && npm test
 cd frontend && npm run build
 ```
 
@@ -71,6 +72,8 @@ backend/
   tests/             Pytest por módulo + test_modulos_aislados/test_modulos_frontend
 
 frontend/
+  vitest.config.ts  Tests del frontend (vitest); *.test.ts junto al código
+  scripts/          analizar_imports.mjs (imports resueltos con el compilador de TS)
   src/
     lib/             api.ts (cliente fetch con refresh automático), types.ts, utils.ts
     stores/          ui.ts (tema, sidebar)
@@ -79,8 +82,8 @@ frontend/
     views/           Dashboard, NotFound
     components/ui/   Primitivas shadcn-vue
     modules/
-      base.ts        Contrato ModuloFrontend (rutas, menú, guarda, arranque)
-      index.ts       Registro con marcadores `// modulo:<nombre>`
+      base.ts        Contrato ModuloFrontend (rutas, menú, guarda, sesión, arranque)
+      index.ts       Registro con marcadores `// modulo:<nombre>` y useSesion()
       auth/ users/ audit/
 ```
 
@@ -114,8 +117,8 @@ python scripts/verificar_variantes.py --sin audit users   # equivalente directo
 ```
 
 El script copia el repo a un directorio temporal, aplica el desmontaje y
-ejecuta `ruff`, `pytest`, `type-check` y `build` en la copia. Más detalle en
-[`MODULOS.md`](MODULOS.md).
+ejecuta `ruff`, `pytest`, `type-check`, `build` y `npm test` en la copia. Más
+detalle en [`MODULOS.md`](MODULOS.md).
 
 ## Reglas de estilo
 
@@ -165,7 +168,7 @@ ejecuta `ruff`, `pytest`, `type-check` y `build` en la copia. Más detalle en
 
 ```bash
 cd backend && uv run ruff check . && uv run pytest
-cd frontend && npm run type-check && npm run build
+cd frontend && npm run type-check && npm test && npm run build
 ```
 
-Los tres tienen que pasar. Sin excepciones: tests que no puedan fallar no prueban nada.
+Los cuatro tienen que pasar. Sin excepciones: tests que no puedan fallar no prueban nada.

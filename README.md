@@ -90,6 +90,8 @@ backend/
   alembic/versions/      Migraciones (la inicial cubre users, password_reset_tokens, audit_logs)
   tests/                 pytest + httpx AsyncClient sobre SQLite en memoria, por módulo
 frontend/
+  vitest.config.ts       Tests del frontend (vitest); *.test.ts junto al código
+  scripts/analizar_imports.mjs  Analizador de imports (compilador de TypeScript)
   src/lib/api.ts         Cliente fetch con credentials y refresh automático ante 401
   src/stores/            ui.ts (tema, sidebar)
   src/router/index.ts    Rutas construidas desde el registro de módulos
@@ -104,8 +106,9 @@ frontend/
 La aplicación se divide en módulos autónomos (`health`, `auth`, `users`,
 `audit`), cada uno con su backend (`app/modules/<m>/`), su frontend
 (`src/modules/<m>/`) y sus tests. El manifiesto `modulos.toml` declara sus
-dependencias y rutas; los tests de aislamiento lo comprueban. Detalles y
-procedimientos en [`MODULOS.md`](MODULOS.md).
+dependencias y rutas; los tests de aislamiento lo comprueban. Un módulo
+frontend puede aportar opcionalmente `sesion` e `iniciar`; el registro expone
+`useSesion()`. Detalles y procedimientos en [`MODULOS.md`](MODULOS.md).
 
 Para verificar que la aplicación sigue funcionando tras quitar módulos:
 
@@ -177,5 +180,5 @@ cd backend && uv sync --extra mssql      # pyodbc
 
 ```bash
 cd backend && uv run ruff check . && uv run pytest
-cd frontend && npm run type-check && npm run build
+cd frontend && npm run type-check && npm test && npm run build
 ```

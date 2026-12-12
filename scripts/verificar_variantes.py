@@ -4,7 +4,8 @@
 Copia los ficheros versionados del repositorio a un directorio temporal
 fuera del repo, elimina los módulos indicados (sus rutas, sus líneas de
 registro y sus secciones del manifiesto `modulos.toml`) y ejecuta en la
-copia: `ruff check`, `pytest`, `npm run type-check` y `npm run build`.
+copia: `ruff check`, `pytest`, `npm run type-check`, `npm run build` y
+`npm test`.
 Si tras quitar módulos quedan modelos en `Base.metadata`, borra
 `alembic/versions/*.py` y regenera la migración inicial con
 `alembic revision --autogenerate`.
@@ -257,7 +258,7 @@ def _main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--sin-frontend",
         action="store_true",
-        help="no ejecuta type-check ni build del frontend",
+        help="no ejecuta type-check, build ni test del frontend",
     )
     argumentos = parser.parse_args(argv)
     quitados = sorted({nombre for grupo in argumentos.sin for nombre in grupo})
@@ -319,6 +320,7 @@ def _main(argv: list[str] | None = None) -> int:
             _parchear_cache_vite(copia)
             _ejecutar("npm run type-check (frontend)", ["npm", "run", "type-check"], frontend)
             _ejecutar("npm run build (frontend)", ["npm", "run", "build"], frontend)
+            _ejecutar("npm test (frontend)", ["npm", "test"], frontend)
         _regenerar_alembic(copia, _tablas_metadata(backend))
     except FalloVariante as error:
         print(f"\nERROR: {error}", file=sys.stderr)

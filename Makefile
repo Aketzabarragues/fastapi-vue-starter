@@ -39,8 +39,9 @@ bundle: ## Genera el ejecutable portable en backend/dist (requiere Node/npm)
 
 exe: bundle ## Alias de bundle
 
-test: ## Ejecuta los tests del backend
+test: ## Ejecuta los tests del backend (pytest) y del frontend (vitest)
 	$(UV) run pytest
+	cd $(FRONTEND) && npm test
 
 lint: ## Comprueba el estilo del backend y el tipado del frontend
 	$(UV) run ruff check .

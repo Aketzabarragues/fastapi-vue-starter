@@ -6,6 +6,7 @@ SPA Vue 3 + TypeScript de la plantilla `fastapi-vue-starter`.
 npm install
 npm run dev        # servidor de desarrollo en :5173 (proxy a :8000)
 npm run type-check # vue-tsc en modo estricto
+npm test           # tests del frontend con vitest
 npm run build      # compila hacia ../backend/static
 ```
 

@@ -9,13 +9,18 @@ módulos existen, de qué dependen y qué rutas borra cada uno.
 
 ```
 backend/app/modules/<nombre>/  router, modelos, esquemas y arranque del módulo
-frontend/src/modules/<nombre>/ rutas, menú, guardas y vistas del módulo
+frontend/src/modules/<nombre>/ rutas, menú, guardas, vistas, `sesion` e `iniciar`
 backend/tests/<nombre>/        tests del módulo
 ```
 
 La infraestructura común (`modules/base.py` en backend, `modules/base.ts` en
 frontend) no es un módulo: todos pueden usarla. Un módulo solo importa de
 otros módulos declarados en su `depende_de`.
+
+Un módulo frontend puede aportar opcionalmente `sesion` (datos de sesión que
+consumen las vistas base) e `iniciar` (arranque del módulo). Los tests del
+frontend son `*.test.ts` junto al código, con vitest configurado en
+`frontend/vitest.config.ts`.
 
 ## Registro
 
@@ -25,6 +30,12 @@ otros módulos declarados en su `depende_de`.
 - Frontend: `frontend/src/modules/index.ts` — `import * as <nombre>` y entrada
   en `MODULOS` con el marcador `// modulo:<nombre>`. Fuera de `src/modules/`
   solo el registro importa de `@/modules/<nombre>`.
+
+El registro del frontend expone además `useSesion()`, que delega en el primer
+módulo de `MODULOS` que declare `sesion`; si ninguno la declara, devuelve una
+sesión anónima con valores neutros. Por eso el script de variantes no inyecta
+código en el frontend: el registro resuelve él mismo el caso sin módulo de
+sesión, y quitar un módulo solo exige borrar rutas y líneas de registro.
 
 ## Módulos actuales
 
@@ -48,9 +59,12 @@ Python. En el frontend los módulos comparten nombres con los del backend.
    `# modulo:<nombre>`.
 3. Crear `frontend/src/modules/<nombre>/index.ts` con sus rutas y menú, y
    registrarlo en `frontend/src/modules/index.ts` con `// modulo:<nombre>`.
+   El módulo puede aportar opcionalmente `sesion` e `iniciar` (contrato en
+   `modules/base.ts`).
 4. Añadir su sección al manifiesto `modulos.toml` (descripción, `depende_de`,
    `rutas`, `registro`).
-5. Escribir sus tests en `backend/tests/<nombre>/`.
+5. Escribir sus tests en `backend/tests/<nombre>/` y, si procede, sus tests
+   del frontend como `*.test.ts` junto al código.
 
 ## Quitar un módulo
 
@@ -60,15 +74,17 @@ Python. En el frontend los módulos comparten nombres con los del backend.
 3. Quitar su sección del manifiesto `modulos.toml`.
 4. Regenerar las migraciones: `cd backend && rm alembic/versions/*.py &&
    uv run alembic revision --autogenerate -m "migracion-inicial"`.
-5. Verificar: `make test && make lint && cd frontend && npm run build`.
+5. Verificar: `make test && make lint && cd frontend && npm run build`
+   (`make test` ejecuta pytest del backend y vitest del frontend).
 
 ## Verificación de variantes
 
 `scripts/verificar_variantes.py` comprueba que la aplicación sigue funcionando
 tras quitar módulos: copia el repo a un directorio temporal, borra los módulos
 indicados (rutas, registros y manifiesto), rechaza quitar un módulo del que
-dependa otro mantenido y ejecuta `ruff`, `pytest`, `type-check` y `build`. Si
-quedan modelos, regenera la migración inicial de Alembic en la copia.
+dependa otro mantenido y ejecuta `ruff`, `pytest`, `type-check`, `build` y
+`npm test`. Si quedan modelos, regenera la migración inicial de Alembic en la
+copia.
 
 ```bash
 make variantes MODULOS="audit users"                      # variante sin audit ni users
@@ -77,5 +93,6 @@ python scripts/verificar_variantes.py --sin audit users --sin-frontend
 ```
 
 El aislamiento entre módulos lo comprueban `backend/tests/test_modulos_aislados.py`
-(backend) y `backend/tests/test_modulos_frontend.py` (frontend) contra el
-manifiesto.
+(backend, con el AST de Python) y `backend/tests/test_modulos_frontend.py`
+(frontend, resolviendo los imports con el compilador de TypeScript vía
+`frontend/scripts/analizar_imports.mjs`) contra el manifiesto.
